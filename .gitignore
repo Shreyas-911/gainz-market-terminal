@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+*.log
+gainz/.data.tmp
+radar/.data.tmp
+.DS_Store
+Thumbs.db

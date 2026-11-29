@@ -1,0 +1,26 @@
+{
+  "generatedAt": "2026-11-29T19:49:30.114Z",
+  "lastBuild": {
+    "kind": "startup",
+    "at": "2026-11-29T19:49:30.114Z",
+    "istDate": "2026-11-30"
+  },
+  "items": {
+    "A": [],
+    "B1": [],
+    "B2": [],
+    "C": [],
+    "D": []
+  },
+  "sourceRecords": [],
+  "changes": [],
+  "exclusions": [],
+  "brief": {
+    "dateIST": "2026-11-30",
+    "generatedAt": "2026-11-29T19:49:30.114Z",
+    "overview": [],
+    "changes": [],
+    "exclusions": [],
+    "dashboard": "/"
+  }
+}

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#080a0c" />
+  <title>Pre-Results Radar</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%23d7ff3f'/%3E%3Ccircle cx='32' cy='32' r='9' fill='none' stroke='%23080a0c' stroke-width='5'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;600;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:#080a0c; --panel:#0e1114; --line:rgba(244,242,233,.1);
+      --text:#f4f2e9; --muted:#969ba3; --faint:#5f656e;
+      --lime:#d7ff3f; --mint:#5cf2c5; --coral:#ff5f7a; --orange:#ffa552; --violet:#b49cff;
+      --sans:"Bricolage Grotesque",sans-serif; --mono:"Space Mono",monospace;
+    }
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{margin:0;min-width:320px;color:var(--text);background:radial-gradient(900px 500px at 90% -10%,rgba(215,255,63,.06),transparent 60%),var(--bg);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+    a{color:inherit;text-decoration:none}
+    button{font:inherit;color:inherit}
+    .wrap{width:min(1300px,calc(100% - 48px));margin-inline:auto}
+    .mono{font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+    .top{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);background:rgba(8,10,12,.84);backdrop-filter:blur(18px)}
+    .top-in{min-height:70px;display:flex;align-items:center;gap:18px}
+    .brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;letter-spacing:-.05em}
+    .brand i{display:grid;place-items:center;width:28px;height:28px;border:2px solid var(--lime);border-radius:50%;font-style:normal}
+    .top .mono{color:var(--muted);margin-left:auto}
+    .status{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+    .status b{color:var(--lime);font-weight:400}
+    .hero{padding:78px 0 34px;border-bottom:1px solid var(--line)}
+    h1{margin:0;font-size:clamp(42px,7vw,92px);line-height:.9;letter-spacing:-.075em}
+    h1 em{color:var(--lime);font-family:Georgia,serif;font-weight:400}
+    .sub{max-width:620px;margin:20px 0 0;color:var(--muted);font-size:14px;line-height:1.6}
+    .meta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+    .meta span{padding:7px 10px;border:1px solid var(--line);border-radius:8px;color:var(--muted)}
+    .overview{padding:34px 0;border-bottom:1px solid var(--line)}
+    .overview h2,.grid h2{margin:0 0 18px;font-size:12px;letter-spacing:.1em;color:var(--lime);font-family:var(--mono);text-transform:uppercase}
+    .days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+    .day{min-height:130px;padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(244,242,233,.02)}
+    .day .d{color:var(--muted);font-family:var(--mono);font-size:8px;text-transform:uppercase;letter-spacing:.08em}
+    .day .row{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:10px;line-height:1.35}
+    .day .row b{display:block;font-size:11px}
+    .day .row span{color:var(--muted)}
+    .tag{display:inline-block;margin-right:5px;padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:7px}
+    .tag.A{color:var(--lime);background:rgba(215,255,63,.1)}
+    .tag.B{color:var(--mint);background:rgba(92,242,197,.1)}
+    .tag.C{color:var(--violet);background:rgba(180,156,255,.12)}
+    .tag.D{color:var(--orange);background:rgba(255,165,82,.1)}
+    .grid{padding:34px 0 90px;display:grid;grid-template-columns:1fr 300px;gap:26px}
+    .section{margin-bottom:34px}
+    .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .section-head h3{margin:0;font-size:17px;letter-spacing:-.03em}
+    .section-head span{color:var(--faint)}
+    .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+    .card{padding:16px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(150deg,rgba(244,242,233,.04),rgba(244,242,233,.01))}
+    .card h4{margin:0;font-size:19px;letter-spacing:-.04em}
+    .card .date{margin:5px 0 12px;color:var(--lime);font-family:var(--mono);font-size:8px;text-transform:uppercase;letter-spacing:.08em}
+    .card ul{margin:0;padding-left:16px;color:#c7c9cc;font-size:11px;line-height:1.55}
+    .card li+li{margin-top:6px}
+    .empty{padding:20px;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:12px;line-height:1.5}
+    .side h2{font-size:11px}
+    .log{padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(244,242,233,.02)}
+    .log+.log{margin-top:10px}
+    .log p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+    .log b{display:block;margin-bottom:6px;color:var(--text);font-size:11px}
+    @media(max-width:900px){.days{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+    @media(max-width:600px){.wrap{width:calc(100% - 32px)}.hero{padding-top:56px}.days{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="top"><div class="wrap top-in">
+    <div class="brand"><i></i>PRE-RESULTS RADAR</div>
+    <div class="status"><b id="dot">●</b><span id="status">Connecting</span></div>
+    <div class="mono" id="asOf">IST</div>
+  </div></header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Before the<br><em>numbers land.</em></h1>
+      <p class="sub">NSE and BSE main-board names with results in the next seven days. Every entry must pass date verification and the published research checks.</p>
+      <div class="meta">
+        <span>A · Very Positive</span><span>B1 · Rs.20,000 cr+</span><span>B2 · Rs.5,000–20,000 cr</span><span>C · Tomorrow</span><span>D · Turnaround Risky</span>
+      </div>
+    </section>
+
+    <section class="overview">
+      <h2>One-week overview</h2>
+      <div class="days" id="days"></div>
+    </section>
+
+    <div class="grid">
+      <div>
+        <section class="section"><div class="section-head"><h3>A · Very Positive</h3><span class="mono" id="countA"></span></div><div class="cards" id="listA"></div></section>
+        <section class="section"><div class="section-head"><h3>B1 · Decent Positive · Rs.20,000 cr+</h3><span class="mono" id="countB1"></span></div><div class="cards" id="listB1"></div></section>
+        <section class="section"><div class="section-head"><h3>B2 · Decent Positive · Rs.5,000–20,000 cr</h3><span class="mono" id="countB2"></span></div><div class="cards" id="listB2"></div></section>
+        <section class="section"><div class="section-head"><h3>C · Tomorrow</h3><span class="mono" id="countC"></span></div><div class="cards" id="listC"></div></section>
+        <section class="section"><div class="section-head"><h3>D · Turnaround Risky</h3><span class="mono" id="countD"></span></div><div class="cards" id="listD"></div></section>
+      </div>
+      <aside class="side">
+        <h2>Changes</h2><div class="log" id="changes"><p>No changes.</p></div>
+        <h2 style="margin-top:24px">Exclusions</h2><div class="log" id="exclusions"><p>No exclusions.</p></div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const escape = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+    const labels = { A:"A", B:"B", C:"C", D:"D" };
+
+    function itemCard(item) {
+      return `<article class="card"><h4>${escape(item.name)}</h4><div class="date">Results · ${escape(item.date)}</div><ul>${(item.bullets || []).map((b) => `<li>${escape(b)}</li>`).join("")}</ul></article>`;
+    }
+
+    function render(data) {
+      const buckets = data.items || {};
+      const maps = { listA:"A", listB1:"B1", listB2:"B2", listC:"C", listD:"D" };
+      for (const [id, key] of Object.entries(maps)) {
+        const list = buckets[key] || [];
+        $("#" + id).innerHTML = list.length ? list.map(itemCard).join("") : `<div class="empty">No verified names in this bucket.</div>`;
+        $("#count" + key).textContent = list.length ? String(list.length).padStart(2,"0") : "";
+      }
+
+      const overview = data.brief?.overview || [];
+      $("#days").innerHTML = overview.length
+        ? overview.map((day) => `<div class="day"><div class="d">${escape(day.label)}</div>${day.items.map((i) => `<div class="row"><b><span class="tag ${escape(i.tag)}">${escape(labels[i.tag] || i.tag)}</span>${escape(i.name)}</b><span>${escape(i.reason)}</span></div>`).join("")}</div>`).join("")
+        : `<div class="empty">No verified results in the next seven days.</div>`;
+
+      const changes = data.changes || [];
+      $("#changes").innerHTML = changes.length
+        ? changes.map((c) => `<p><b>${escape(c.type)} · ${escape(c.name)}</b>${escape(c.date || "")} ${escape(c.from ? `${c.from} → ${c.to}` : c.tag || "")}</p>`).join("")
+        : `<p>No changes.</p>`;
+
+      const exclusions = data.exclusions || [];
+      $("#exclusions").innerHTML = exclusions.length
+        ? exclusions.map((e) => `<p><b>${escape(e.name)}</b>${escape(e.reason)} · ${escape(e.date || "")}</p>`).join("")
+        : `<p>No exclusions.</p>`;
+
+      const stamp = data.generatedAt ? new Date(data.generatedAt).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}) : "--:--";
+      $("#asOf").textContent = `IST ${stamp}`;
+      $("#status").textContent = data.generatedAt ? "Shared db connected" : "Awaiting verified source records";
+      $("#dot").style.color = data.generatedAt ? "var(--lime)" : "var(--orange)";
+    }
+
+    async function load() {
+      try {
+        const res = await fetch("/api/radar", { cache:"no-store" });
+        render(await res.json());
+      } catch (error) {
+        $("#status").textContent = "Backend unreachable";
+        $("#dot").style.color = "var(--coral)";
+      }
+    }
+    load();
+    setInterval(load, 30000);
+  </script>
+</body>
+</html>

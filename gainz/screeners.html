@@ -1,0 +1,2885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#07080a" />
+  <meta name="description" content="GAINZ — a Gen-Z paper-trading terminal for Indian markets. Simulated data, top-five model picks, F&O playbooks, screeners and a fast news desk." />
+  <title>GAINZ — Market mode: on.</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%23d7ff3f'/%3E%3Cpath d='M32 12l4.5 15.5L52 32l-15.5 4.5L32 52l-4.5-15.5L12 32l15.5-4.5z' fill='%2307080a'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Instrument+Serif:ital@0;1&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #07080a;
+      --ink-2: #0c0e11;
+      --ink-3: #12151a;
+      --paper: #f4f2e9;
+      --muted: #8d929b;
+      --muted-2: #5f646d;
+      --line: rgba(244, 242, 233, .12);
+      --line-soft: rgba(244, 242, 233, .07);
+      --lime: #d7ff3f;
+      --mint: #5cf2c5;
+      --coral: #ff5f7a;
+      --violet: #b49cff;
+      --orange: #ffa552;
+      --sans: "Bricolage Grotesque", sans-serif;
+      --serif: "Instrument Serif", Georgia, serif;
+      --mono: "Space Mono", monospace;
+      --pad: clamp(20px, 4vw, 64px);
+      --radius: 24px;
+      --ease: cubic-bezier(.22, 1, .36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; color-scheme: dark; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--paper);
+      background:
+        radial-gradient(1100px 700px at 80% -10%, rgba(215, 255, 63, .07), transparent 60%),
+        radial-gradient(900px 650px at -10% 40%, rgba(92, 242, 197, .045), transparent 65%),
+        var(--ink);
+      font-family: var(--sans);
+      font-optical-sizing: auto;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    body.locked { overflow: hidden; }
+    ::selection { color: var(--ink); background: var(--lime); }
+    button, input, select { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    img, svg, canvas { display: block; max-width: 100%; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--lime);
+      outline-offset: 4px;
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    .skip {
+      position: fixed; left: 16px; top: -100px; z-index: 300;
+      padding: 12px 18px; color: var(--ink); background: var(--lime);
+      border-radius: 999px; font-weight: 700; transition: top .2s;
+    }
+    .skip:focus { top: 16px; }
+    .mono { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+    .muted { color: var(--muted); }
+    .serif { font-family: var(--serif); font-style: italic; font-weight: 400; }
+    .lime { color: var(--lime); }
+    .mint { color: var(--mint); }
+    .coral { color: var(--coral); }
+    .container { width: min(1460px, calc(100% - (var(--pad) * 2))); margin-inline: auto; }
+    .noise {
+      position: fixed; inset: 0; z-index: 200; pointer-events: none; opacity: .055;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+      mix-blend-mode: soft-light;
+    }
+    .grid-bg {
+      position: fixed; inset: 0; z-index: -2; pointer-events: none; opacity: .45;
+      background-image:
+        linear-gradient(rgba(244,242,233,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(244,242,233,.025) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: linear-gradient(to bottom, black, transparent 85%);
+    }
+    .progress {
+      position: fixed; left: 0; top: 0; z-index: 250; width: 100%; height: 2px;
+      background: transparent; pointer-events: none;
+    }
+    .progress i {
+      display: block; width: 0%; height: 100%;
+      background: linear-gradient(90deg, var(--mint), var(--lime), var(--coral));
+      box-shadow: 0 0 18px rgba(215,255,63,.55);
+    }
+    .cursor, .cursor-ring {
+      position: fixed; left: 0; top: 0; z-index: 220; pointer-events: none;
+      border-radius: 50%; transform: translate(-50%, -50%);
+      mix-blend-mode: difference; opacity: 0;
+    }
+    .cursor { width: 6px; height: 6px; background: var(--lime); }
+    .cursor-ring {
+      width: 34px; height: 34px; border: 1px solid rgba(244,242,233,.65);
+      transition: width .2s var(--ease), height .2s var(--ease), opacity .2s;
+    }
+    body.cursor-ready .cursor, body.cursor-ready .cursor-ring { opacity: 1; }
+    body.cursor-hover .cursor-ring { width: 56px; height: 56px; }
+
+    /* Loader */
+    .loader {
+      position: fixed; inset: 0; z-index: 400; display: grid; place-items: center;
+      background: var(--ink); transition: opacity .65s var(--ease), visibility .65s;
+      animation: loaderFallback .55s ease 3.2s forwards;
+    }
+    .loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+    .loader-inner { text-align: center; }
+    .loader-mark {
+      display: flex; align-items: baseline; justify-content: center; gap: 2px;
+      font-size: clamp(42px, 9vw, 84px); font-weight: 800; letter-spacing: -.08em;
+      line-height: .8;
+    }
+    .loader-mark b { color: var(--lime); font-weight: 800; }
+    .loader-bar {
+      width: min(260px, 60vw); height: 2px; margin: 28px auto 12px;
+      background: rgba(244,242,233,.12); overflow: hidden;
+    }
+    .loader-bar i { display: block; width: 0; height: 100%; background: var(--lime); transition: width .25s linear; }
+    .loader-meta { display: flex; justify-content: space-between; width: min(260px, 60vw); margin: auto; color: var(--muted); }
+    @keyframes loaderFallback { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+
+    /* Navigation */
+    .site-nav {
+      position: fixed; left: 0; right: 0; top: 0; z-index: 100;
+      border-bottom: 1px solid transparent;
+      transition: background .35s, border-color .35s, transform .35s var(--ease);
+    }
+    .site-nav.scrolled {
+      background: rgba(7,8,10,.76);
+      border-color: var(--line-soft);
+      backdrop-filter: blur(20px) saturate(1.4);
+      -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    }
+    .site-nav.hidden-nav { transform: translateY(-100%); }
+    .nav-inner {
+      min-height: 76px; display: flex; align-items: center; gap: 28px;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 21px; font-weight: 800; letter-spacing: -.07em;
+      line-height: 1;
+    }
+    .brand .spark {
+      display: grid; place-items: center; width: 29px; height: 29px;
+      color: var(--ink); background: var(--lime); border-radius: 50%;
+      font-family: var(--mono); font-size: 17px; letter-spacing: -.18em;
+      transform: rotate(-8deg); transition: transform .45s var(--ease);
+    }
+    .brand:hover .spark { transform: rotate(10deg) scale(1.08); }
+    .brand small {
+      margin-left: 2px; align-self: flex-start; padding-top: 4px;
+      color: var(--muted); font-family: var(--mono); font-size: 7px;
+      font-weight: 400; letter-spacing: .16em;
+    }
+    .nav-links { display: flex; align-items: center; gap: 26px; margin-left: 24px; }
+    .nav-links a {
+      position: relative; color: var(--muted); font-size: 12px; font-weight: 500;
+      transition: color .2s;
+    }
+    .nav-links a::after {
+      content: ""; position: absolute; left: 0; right: 100%; bottom: -7px;
+      height: 1px; background: var(--lime); transition: right .3s var(--ease);
+    }
+    .nav-links a:hover { color: var(--paper); }
+    .nav-links a:hover::after,
+    .nav-links a.active::after { right: 0; }
+    .nav-links a.active { color: var(--paper); }
+    .nav-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    .market-clock { display: flex; align-items: center; gap: 8px; color: var(--muted); white-space: nowrap; }
+    .market-clock i {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--mint);
+      box-shadow: 0 0 0 0 rgba(92,242,197,.55); animation: pulse 2s infinite;
+    }
+    .market-clock.closed i { background: var(--orange); animation: none; box-shadow: none; }
+    @keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(92,242,197,0); } 100% { box-shadow: 0 0 0 0 rgba(92,242,197,0); } }
+    .mode-pill {
+      display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px;
+      border: 1px solid var(--line); border-radius: 999px; background: rgba(244,242,233,.035);
+      color: var(--muted); font-family: var(--mono); font-size: 9px; letter-spacing: .08em;
+      transition: border-color .2s, color .2s, background .2s;
+    }
+    .mode-pill:hover { border-color: rgba(215,255,63,.45); color: var(--lime); background: rgba(215,255,63,.05); }
+    .mode-pill i { width: 5px; height: 5px; border-radius: 50%; background: var(--orange); }
+    .nav-cta {
+      height: 38px; padding: 0 17px; border: 0; border-radius: 999px;
+      color: var(--ink); background: var(--lime); font-size: 12px; font-weight: 800;
+      transition: transform .2s var(--ease), box-shadow .2s;
+    }
+    .nav-cta:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(215,255,63,.2); }
+    .menu-btn {
+      display: none; width: 38px; height: 38px; border: 1px solid var(--line);
+      border-radius: 50%; background: transparent; color: var(--paper);
+    }
+    .menu-btn span { display: block; width: 14px; height: 1px; margin: 4px auto; background: currentColor; transition: transform .2s; }
+
+    /* Hero */
+    .hero {
+      position: relative; min-height: 100svh; padding-top: 118px;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .hero::after {
+      content: ""; position: absolute; left: 50%; top: 20%; width: 60vw; height: 60vw;
+      max-width: 900px; max-height: 900px; transform: translateX(-50%);
+      background: radial-gradient(circle, rgba(215,255,63,.07), transparent 62%);
+      pointer-events: none; filter: blur(20px);
+    }
+    .hero-grid {
+      position: relative; z-index: 2; display: grid; grid-template-columns: 1.03fr .97fr;
+      align-items: center; gap: clamp(28px, 5vw, 80px); flex: 1;
+      padding-bottom: 38px;
+    }
+    .hero-copy { position: relative; z-index: 3; padding-top: 6px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 10px; margin-bottom: 24px;
+      color: var(--muted); font-family: var(--mono); font-size: 9px;
+      letter-spacing: .11em; text-transform: uppercase;
+    }
+    .eyebrow .dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--lime);
+      box-shadow: 0 0 14px rgba(215,255,63,.8);
+    }
+    .eyebrow .demo {
+      padding: 3px 7px; border: 1px solid rgba(255,165,82,.35); border-radius: 999px;
+      color: var(--orange); font-size: 8px; letter-spacing: .06em;
+    }
+    .hero h1 {
+      margin: 0; font-size: clamp(64px, 11.2vw, 158px); font-weight: 800;
+      line-height: .78; letter-spacing: -.09em;
+    }
+    .hero h1 .line { display: block; overflow: hidden; }
+    .hero h1 .line > span { display: block; transform: translateY(110%); animation: heroUp 1.1s var(--ease) forwards; }
+    .hero h1 .line:nth-child(2) > span { animation-delay: .12s; }
+    .hero h1 em {
+      color: var(--lime); font-family: var(--serif); font-weight: 400;
+      letter-spacing: -.045em; padding-right: .04em;
+    }
+    .hero h1 .outline {
+      color: transparent; -webkit-text-stroke: 1px rgba(244,242,233,.4);
+      font-size: .78em; letter-spacing: -.075em;
+    }
+    @keyframes heroUp { to { transform: translateY(0); } }
+    .hero-sub {
+      max-width: 510px; margin: 30px 0 0; color: #b9bcc0;
+      font-size: clamp(15px, 1.4vw, 18px); line-height: 1.55; letter-spacing: -.01em;
+    }
+    .hero-sub strong { color: var(--paper); font-weight: 600; }
+    .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      min-height: 46px; padding: 0 22px; border: 1px solid transparent; border-radius: 999px;
+      font-size: 13px; font-weight: 800; letter-spacing: -.01em;
+      transition: transform .22s var(--ease), background .22s, border-color .22s, color .22s, box-shadow .22s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary { color: var(--ink); background: var(--lime); }
+    .btn-primary:hover { box-shadow: 0 14px 40px rgba(215,255,63,.18); }
+    .btn-ghost { color: var(--paper); border-color: var(--line); background: rgba(244,242,233,.035); }
+    .btn-ghost:hover { border-color: rgba(244,242,233,.3); background: rgba(244,242,233,.07); }
+    .btn-small { min-height: 34px; padding: 0 13px; font-size: 11px; }
+    .btn .arrow { font-family: var(--mono); font-size: 14px; transition: transform .2s; }
+    .btn:hover .arrow { transform: translate(2px, -2px); }
+    .hero-trust {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 28px;
+      color: var(--muted-2); font-family: var(--mono); font-size: 8px; letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    .hero-trust span { display: inline-flex; align-items: center; gap: 6px; }
+    .hero-trust span::before { content: "✓"; color: var(--mint); font-size: 10px; }
+
+    /* Hero visual */
+    .hero-visual {
+      position: relative; min-height: clamp(430px, 47vw, 650px);
+      display: grid; place-items: center;
+    }
+    .scene-wrap {
+      position: absolute; inset: -8% -12% -10% -12%;
+      z-index: 1;
+    }
+    #scene { width: 100%; height: 100%; }
+    .scene-fallback {
+      position: absolute; inset: 16% 10%; border-radius: 50%;
+      background:
+        radial-gradient(circle at 32% 28%, rgba(215,255,63,.8), transparent 12%),
+        radial-gradient(circle at 65% 38%, rgba(92,242,197,.55), transparent 28%),
+        radial-gradient(circle at 50% 55%, rgba(180,156,255,.28), transparent 55%),
+        radial-gradient(circle at 50% 50%, #1a2018, #07080a 68%);
+      filter: blur(4px); opacity: .7; animation: orbBreathe 7s ease-in-out infinite;
+    }
+    @keyframes orbBreathe { 50% { transform: scale(1.04); filter: blur(7px); } }
+    .scene-hud {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      font-family: var(--mono); font-size: 8px; letter-spacing: .08em; color: rgba(244,242,233,.48);
+    }
+    .scene-hud .hud-top { position: absolute; top: 8%; left: 7%; }
+    .scene-hud .hud-bottom { position: absolute; bottom: 7%; right: 5%; text-align: right; }
+    .scene-hud .hud-line { display: flex; align-items: center; gap: 7px; margin-top: 5px; }
+    .scene-hud .hud-line::before { content: ""; width: 24px; height: 1px; background: rgba(215,255,63,.6); }
+    .visual-chip {
+      position: absolute; z-index: 3; top: 5%; right: 2%;
+      display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px;
+      border: 1px solid rgba(215,255,63,.25); border-radius: 999px;
+      color: var(--lime); background: rgba(7,8,10,.5); backdrop-filter: blur(10px);
+      font-family: var(--mono); font-size: 8px; letter-spacing: .08em;
+    }
+    .visual-chip i { width: 5px; height: 5px; border-radius: 50%; background: var(--lime); animation: pulse 2s infinite; }
+    .float-card {
+      position: absolute; z-index: 4; padding: 14px 16px;
+      border: 1px solid rgba(244,242,233,.16); border-radius: 16px;
+      background: rgba(11,13,16,.72); backdrop-filter: blur(18px) saturate(1.4);
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
+      transform-style: preserve-3d; transition: transform .3s var(--ease);
+    }
+    .float-card .fc-label { color: var(--muted); font-family: var(--mono); font-size: 8px; letter-spacing: .08em; text-transform: uppercase; }
+    .float-card .fc-value { margin-top: 5px; font-family: var(--mono); font-size: 20px; letter-spacing: -.05em; }
+    .float-card .fc-change { margin-top: 3px; font-family: var(--mono); font-size: 9px; }
+    .float-card.nifty { top: 17%; left: 0; width: 156px; transform: rotate(-4deg); }
+    .float-card.bank { bottom: 20%; right: 0; width: 164px; transform: rotate(3deg); }
+    .float-card.pick-float { bottom: 3%; left: 5%; width: 190px; transform: rotate(-2deg); }
+    .float-card .fc-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .float-card .fc-spark { margin-top: 8px; height: 28px; color: var(--lime); }
+    .float-card .fc-tag { padding: 2px 6px; border-radius: 999px; color: var(--ink); background: var(--lime); font-family: var(--mono); font-size: 7px; letter-spacing: .04em; }
+    .float-card.pick-float .fc-value { font-size: 14px; letter-spacing: -.03em; }
+    .float-card.pick-float .fc-sub { margin-top: 3px; color: var(--muted); font-size: 10px; }
+
+    .scroll-cue {
+      position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between;
+      padding: 17px 0 20px; color: var(--muted-2); font-family: var(--mono);
+      font-size: 8px; letter-spacing: .1em; text-transform: uppercase;
+    }
+    .scroll-cue .mouse {
+      width: 18px; height: 27px; border: 1px solid rgba(244,242,233,.3); border-radius: 10px;
+      position: relative;
+    }
+    .scroll-cue .mouse::after {
+      content: ""; position: absolute; left: 50%; top: 6px; width: 2px; height: 5px;
+      border-radius: 2px; background: var(--lime); transform: translateX(-50%);
+      animation: mouseScroll 1.8s ease-in-out infinite;
+    }
+    @keyframes mouseScroll { 50% { transform: translate(-50%, 7px); opacity: .3; } }
+
+    /* Ticker */
+    .ticker {
+      position: relative; z-index: 3; border-top: 1px solid var(--line-soft);
+      border-bottom: 1px solid var(--line-soft); background: rgba(244,242,233,.018);
+      overflow: hidden;
+    }
+    .ticker-track { display: flex; width: max-content; animation: tickerMove 48s linear infinite; }
+    .ticker:hover .ticker-track { animation-play-state: paused; }
+    .ticker-group { display: flex; align-items: center; }
+    .ticker-item {
+      display: inline-flex; align-items: center; gap: 8px; padding: 11px 22px;
+      border-right: 1px solid var(--line-soft); white-space: nowrap;
+      font-family: var(--mono); font-size: 9px; letter-spacing: .04em;
+    }
+    .ticker-item b { font-weight: 400; color: var(--paper); }
+    .ticker-item .up { color: var(--mint); }
+    .ticker-item .down { color: var(--coral); }
+    .ticker-item .sep { color: var(--lime); margin-right: 2px; }
+    @keyframes tickerMove { to { transform: translateX(-50%); } }
+
+    /* Section basics */
+    .section { position: relative; padding: clamp(80px, 11vw, 150px) 0; }
+    .section + .section { border-top: 1px solid var(--line-soft); }
+    .section-head {
+      display: grid; grid-template-columns: 1fr minmax(280px, 400px); gap: 30px;
+      align-items: end; margin-bottom: clamp(34px, 5vw, 62px);
+    }
+    .section-kicker {
+      display: inline-flex; align-items: center; gap: 9px; margin-bottom: 16px;
+      color: var(--lime); font-family: var(--mono); font-size: 9px;
+      letter-spacing: .1em; text-transform: uppercase;
+    }
+    .section-kicker::before { content: ""; width: 24px; height: 1px; background: var(--lime); }
+    .section-head h2 {
+      margin: 0; font-size: clamp(38px, 5.7vw, 82px); font-weight: 800;
+      line-height: .9; letter-spacing: -.075em;
+    }
+    .section-head h2 em { color: var(--lime); font-family: var(--serif); font-weight: 400; letter-spacing: -.035em; }
+    .section-desc { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .section-desc strong { color: var(--paper); font-weight: 600; }
+    .note {
+      display: inline-flex; align-items: center; gap: 8px; margin-top: 13px;
+      padding: 7px 10px; border: 1px solid rgba(255,165,82,.22); border-radius: 8px;
+      color: var(--orange); font-family: var(--mono); font-size: 8px; letter-spacing: .04em;
+    }
+    .note::before { content: "!"; display: grid; place-items: center; width: 13px; height: 13px; border: 1px solid currentColor; border-radius: 50%; font-size: 8px; }
+    .reveal { opacity: 0; transform: translateY(26px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+    .reveal.in { opacity: 1; transform: none; }
+
+    /* Terminal */
+    .terminal-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      flex-wrap: wrap; margin-bottom: 22px;
+    }
+    .tabs {
+      display: inline-flex; align-items: center; gap: 4px; padding: 4px;
+      border: 1px solid var(--line); border-radius: 999px; background: rgba(244,242,233,.025);
+    }
+    .tab {
+      position: relative; min-height: 40px; padding: 0 19px; border: 0; border-radius: 999px;
+      color: var(--muted); background: transparent; font-size: 12px; font-weight: 700;
+      transition: color .2s, background .2s;
+    }
+    .tab:hover { color: var(--paper); }
+    .tab[aria-selected="true"] { color: var(--ink); background: var(--lime); }
+    .tab .tab-dot { display: inline-block; width: 5px; height: 5px; margin-right: 7px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
+    .fno-switch {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px;
+      border: 1px solid var(--line); border-radius: 999px;
+    }
+    .fno-switch button {
+      min-height: 32px; padding: 0 13px; border: 0; border-radius: 999px;
+      color: var(--muted); background: transparent; font-family: var(--mono);
+      font-size: 9px; letter-spacing: .04em; transition: .2s;
+    }
+    .fno-switch button.active { color: var(--paper); background: rgba(244,242,233,.1); }
+    .terminal-meta { display: flex; align-items: center; gap: 16px; color: var(--muted-2); font-family: var(--mono); font-size: 8px; letter-spacing: .05em; }
+    .terminal-meta .desk-note { max-width: 380px; color: var(--muted); font-family: var(--sans); font-size: 11px; letter-spacing: 0; }
+    .terminal-meta .desk-note b { color: var(--lime); font-weight: 600; }
+
+    .picks-grid {
+      display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px;
+    }
+    .pick-card {
+      position: relative; grid-column: span 3; min-height: 292px; padding: 18px;
+      border: 1px solid var(--line); border-radius: var(--radius);
+      background: linear-gradient(145deg, rgba(244,242,233,.045), rgba(244,242,233,.012));
+      overflow: hidden; isolation: isolate;
+      transition: border-color .3s, transform .3s var(--ease), background .3s;
+    }
+    .pick-card::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0;
+      background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 20%), rgba(215,255,63,.11), transparent 60%);
+      transition: opacity .3s;
+    }
+    .pick-card:hover { border-color: rgba(215,255,63,.32); transform: translateY(-4px); }
+    .pick-card:hover::before { opacity: 1; }
+    .pick-card.featured {
+      grid-column: span 6; grid-row: span 2; min-height: 100%;
+      display: flex; flex-direction: column; padding: 24px;
+      background:
+        radial-gradient(600px circle at 100% 0%, rgba(215,255,63,.12), transparent 55%),
+        linear-gradient(145deg, rgba(244,242,233,.06), rgba(244,242,233,.012));
+    }
+    .pick-card.featured::after {
+      content: "TOP PICK"; position: absolute; right: 22px; top: 22px;
+      color: rgba(244,242,233,.09); font-size: 44px; font-weight: 800;
+      letter-spacing: -.08em; pointer-events: none;
+    }
+    .pick-top { display: flex; align-items: center; gap: 9px; }
+    .rank { color: var(--muted-2); font-family: var(--mono); font-size: 9px; letter-spacing: .05em; }
+    .pick-tag {
+      padding: 4px 8px; border: 1px solid var(--line); border-radius: 999px;
+      color: var(--muted); font-family: var(--mono); font-size: 7px; letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+    .pick-card.featured .pick-tag { border-color: rgba(215,255,63,.3); color: var(--lime); }
+    .watch {
+      margin-left: auto; width: 27px; height: 27px; padding: 0; border: 1px solid var(--line);
+      border-radius: 50%; background: transparent; color: var(--muted); font-size: 14px;
+      line-height: 1; transition: .2s;
+    }
+    .watch:hover { color: var(--lime); border-color: rgba(215,255,63,.4); }
+    .watch.on { color: var(--ink); background: var(--lime); border-color: var(--lime); }
+    .pick-name { margin-top: 20px; }
+    .pick-name h3 {
+      margin: 0; font-size: 27px; font-weight: 800; line-height: .95; letter-spacing: -.055em;
+    }
+    .pick-card.featured .pick-name h3 { font-size: clamp(34px, 4vw, 58px); }
+    .pick-name p { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.3; }
+    .pick-price-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+    .pick-price { font-family: var(--mono); font-size: 19px; letter-spacing: -.06em; }
+    .pick-card.featured .pick-price { font-size: 25px; }
+    .pick-change { font-family: var(--mono); font-size: 9px; }
+    .up { color: var(--mint); }
+    .down { color: var(--coral); }
+    .pick-spark { width: 100%; height: 40px; margin-top: 12px; color: var(--mint); }
+    .pick-card.featured .pick-spark { height: 88px; margin-top: 24px; }
+    .pick-thesis {
+      margin: 14px 0 0; color: #b6b9bd; font-size: 11.5px; line-height: 1.5;
+    }
+    .pick-card.featured .pick-thesis { max-width: 470px; margin-top: 22px; font-size: 14px; line-height: 1.55; }
+    .pick-metrics {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px;
+      margin: 17px 0 0; padding-top: 14px; border-top: 1px solid var(--line-soft);
+    }
+    .pick-card.featured .pick-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: auto; padding-top: 22px; }
+    .pick-metrics div { min-width: 0; }
+    .pick-metrics dt { color: var(--muted-2); font-family: var(--mono); font-size: 7px; letter-spacing: .06em; text-transform: uppercase; }
+    .pick-metrics dd { margin: 4px 0 0; overflow: hidden; color: var(--paper); font-family: var(--mono); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .pick-actions { display: flex; gap: 7px; margin-top: 16px; }
+    .pick-actions .btn { flex: 1; }
+    .pick-card.flash-up { animation: cardUp .55s ease; }
+    .pick-card.flash-down { animation: cardDown .55s ease; }
+    @keyframes cardUp { 40% { border-color: rgba(92,242,197,.5); } }
+    @keyframes cardDown { 40% { border-color: rgba(255,95,122,.5); } }
+
+    .context-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+      margin-top: 28px; border: 1px solid var(--line); border-radius: 16px;
+      background: var(--line); overflow: hidden;
+    }
+    .context-item { padding: 16px 18px; background: var(--ink); }
+    .context-item .ci-label { display: flex; align-items: center; justify-content: space-between; color: var(--muted-2); font-family: var(--mono); font-size: 7px; letter-spacing: .06em; text-transform: uppercase; }
+    .context-item .ci-value { margin-top: 7px; font-family: var(--mono); font-size: 16px; letter-spacing: -.05em; }
+    .context-item .ci-sub { margin-top: 3px; font-family: var(--mono); font-size: 8px; }
+    .breadth { display: flex; align-items: center; gap: 6px; margin-top: 7px; }
+    .breadth-bar { flex: 1; height: 4px; border-radius: 99px; background: rgba(255,95,122,.3); overflow: hidden; }
+    .breadth-bar i { display: block; width: 68%; height: 100%; background: var(--mint); border-radius: inherit; }
+    .breadth span { color: var(--muted); font-family: var(--mono); font-size: 7px; }
+
+    /* Playbook */
+    .playbook-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 12px; }
+    .strategy-card {
+      position: relative; padding: 24px; border: 1px solid var(--line); border-radius: var(--radius);
+      background: linear-gradient(145deg, rgba(244,242,233,.04), rgba(244,242,233,.012));
+      overflow: hidden; transition: border-color .3s, transform .3s var(--ease);
+    }
+    .strategy-card:hover { border-color: rgba(180,156,255,.35); transform: translateY(-3px); }
+    .strategy-card.hero-strategy {
+      grid-row: span 2; display: flex; flex-direction: column; min-height: 480px;
+      background:
+        radial-gradient(500px circle at 85% 12%, rgba(180,156,255,.14), transparent 60%),
+        linear-gradient(145deg, rgba(244,242,233,.05), rgba(244,242,233,.012));
+    }
+    .strategy-card .strat-kicker { display: flex; align-items: center; gap: 8px; color: var(--violet); font-family: var(--mono); font-size: 8px; letter-spacing: .07em; text-transform: uppercase; }
+    .strategy-card .strat-kicker::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--violet); }
+    .strategy-card h3 { margin: 18px 0 0; font-size: 24px; font-weight: 800; line-height: 1; letter-spacing: -.05em; }
+    .strategy-card.hero-strategy h3 { max-width: 420px; font-size: clamp(32px, 3.5vw, 48px); }
+    .strategy-card p { margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .strategy-card.hero-strategy p { max-width: 470px; font-size: 14px; }
+    .strat-legs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+    .strat-leg { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); font-family: var(--mono); font-size: 8px; }
+    .strat-leg.buy { color: var(--mint); border-color: rgba(92,242,197,.25); }
+    .strat-leg.sell { color: var(--coral); border-color: rgba(255,95,122,.25); }
+    .strat-watch { margin-top: 18px; padding: 12px 14px; border-left: 2px solid var(--violet); background: rgba(180,156,255,.055); }
+    .strat-watch span { color: var(--violet); font-family: var(--mono); font-size: 7px; letter-spacing: .07em; text-transform: uppercase; }
+    .strat-watch p { margin: 6px 0 0; color: #b9bcc0; font-size: 11px; line-height: 1.5; }
+    .payoff { width: 100%; height: 120px; margin-top: 18px; overflow: visible; }
+    .strategy-card.hero-strategy .payoff { height: 180px; margin-top: auto; }
+    .strat-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin-top: 18px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--line-soft); overflow: hidden; }
+    .strat-stats div { padding: 10px; background: rgba(7,8,10,.65); }
+    .strat-stats dt { color: var(--muted-2); font-family: var(--mono); font-size: 6px; letter-spacing: .06em; text-transform: uppercase; }
+    .strat-stats dd { margin: 4px 0 0; font-family: var(--mono); font-size: 10px; }
+    .strat-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+    .strat-foot .tiny-note { color: var(--muted-2); font-family: var(--mono); font-size: 7px; letter-spacing: .04em; }
+
+    /* Screeners */
+    .screener-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .screener-card {
+      position: relative; min-height: 214px; padding: 20px; border: 1px solid var(--line);
+      border-radius: var(--radius); background: rgba(244,242,233,.025); overflow: hidden;
+      display: flex; flex-direction: column; transition: background .3s, border-color .3s, transform .3s var(--ease);
+    }
+    .screener-card:hover { border-color: rgba(92,242,197,.3); background: rgba(244,242,233,.045); transform: translateY(-3px); }
+    .screener-card::after {
+      content: attr(data-index); position: absolute; right: 18px; top: 14px;
+      color: rgba(244,242,233,.08); font-family: var(--mono); font-size: 30px;
+      letter-spacing: -.08em;
+    }
+    .screener-icon { display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid rgba(92,242,197,.24); border-radius: 10px; color: var(--mint); font-family: var(--mono); font-size: 15px; }
+    .screener-card h3 { margin: 16px 0 0; font-size: 18px; font-weight: 700; letter-spacing: -.04em; }
+    .screener-card p { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .screener-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; }
+    .screener-tags span { padding: 3px 6px; border: 1px solid var(--line-soft); border-radius: 4px; color: var(--muted-2); font-family: var(--mono); font-size: 6px; letter-spacing: .04em; text-transform: uppercase; }
+    .screener-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 17px; }
+    .screener-count { color: var(--muted); font-family: var(--mono); font-size: 8px; }
+    .screener-count b { color: var(--lime); font-weight: 400; }
+    .run-screen { border: 0; background: transparent; color: var(--paper); font-family: var(--mono); font-size: 8px; letter-spacing: .05em; text-transform: uppercase; }
+    .run-screen span { display: inline-block; margin-left: 4px; color: var(--lime); transition: transform .2s; }
+    .run-screen:hover span { transform: translate(2px, -2px); }
+
+    /* News */
+    .news-layout { display: grid; grid-template-columns: 1.05fr .95fr; gap: 12px; }
+    .news-lead {
+      position: relative; min-height: 430px; padding: 28px; border: 1px solid rgba(255,95,122,.22);
+      border-radius: var(--radius); overflow: hidden;
+      background:
+        radial-gradient(500px circle at 20% 10%, rgba(255,95,122,.12), transparent 60%),
+        linear-gradient(145deg, rgba(244,242,233,.045), rgba(244,242,233,.012));
+      display: flex; flex-direction: column;
+    }
+    .news-lead::before {
+      content: "BREAKING"; position: absolute; right: 22px; top: 24px;
+      color: rgba(255,95,122,.2); font-size: 52px; font-weight: 800; letter-spacing: -.08em;
+    }
+    .news-live { display: inline-flex; align-items: center; gap: 8px; color: var(--coral); font-family: var(--mono); font-size: 8px; letter-spacing: .08em; }
+    .news-live i { width: 6px; height: 6px; border-radius: 50%; background: var(--coral); animation: pulse 1.6s infinite; }
+    .news-lead h3 { position: relative; z-index: 1; max-width: 620px; margin: 28px 0 0; font-size: clamp(30px, 3.8vw, 52px); font-weight: 800; line-height: .95; letter-spacing: -.06em; }
+    .news-lead .lead-summary { position: relative; z-index: 1; max-width: 520px; margin: 18px 0 0; color: #b9bcc0; font-size: 14px; line-height: 1.55; }
+    .lead-watch { position: relative; z-index: 1; max-width: 420px; margin-top: 22px; padding: 12px 14px; border-left: 2px solid var(--coral); background: rgba(255,95,122,.055); }
+    .lead-watch span { color: var(--coral); font-family: var(--mono); font-size: 7px; letter-spacing: .07em; text-transform: uppercase; }
+    .lead-watch p { margin: 6px 0 0; color: #b9bcc0; font-family: var(--mono); font-size: 8px; line-height: 1.5; }
+    .news-lead .lead-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: auto; padding-top: 26px; }
+    .impact { padding: 5px 8px; border-radius: 999px; font-family: var(--mono); font-size: 7px; letter-spacing: .05em; text-transform: uppercase; }
+    .impact.high { color: var(--coral); border: 1px solid rgba(255,95,122,.35); background: rgba(255,95,122,.08); }
+    .impact.medium { color: var(--orange); border: 1px solid rgba(255,165,82,.3); background: rgba(255,165,82,.07); }
+    .impact.low { color: var(--mint); border: 1px solid rgba(92,242,197,.25); background: rgba(92,242,197,.06); }
+    .news-source { color: var(--muted-2); font-family: var(--mono); font-size: 7px; letter-spacing: .05em; }
+    .news-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .filter-chip {
+      padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px;
+      color: var(--muted); background: transparent; font-family: var(--mono);
+      font-size: 7px; letter-spacing: .05em; text-transform: uppercase; transition: .2s;
+    }
+    .filter-chip:hover { color: var(--paper); border-color: rgba(244,242,233,.3); }
+    .filter-chip.active { color: var(--ink); background: var(--lime); border-color: var(--lime); }
+    .news-list { display: flex; flex-direction: column; gap: 1px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--line); }
+    .news-item {
+      display: grid; grid-template-columns: 46px 1fr auto; gap: 12px; align-items: start;
+      padding: 15px 16px; background: var(--ink); transition: background .2s;
+    }
+    .news-item:hover { background: rgba(244,242,233,.035); }
+    .news-time { color: var(--muted-2); font-family: var(--mono); font-size: 7px; line-height: 1.5; }
+    .news-copy .news-headline { display: block; font-size: 12px; font-weight: 600; line-height: 1.35; letter-spacing: -.015em; }
+    .news-copy .news-meta { display: block; margin-top: 5px; color: var(--muted-2); font-family: var(--mono); font-size: 7px; letter-spacing: .03em; }
+    button.news-item { width: 100%; border: 0; color: inherit; background: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+    .news-tag { color: var(--muted-2); font-family: var(--mono); font-size: 6px; letter-spacing: .04em; text-transform: uppercase; }
+    .news-flash {
+      display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 12px 15px;
+      border: 1px solid var(--line); border-radius: 12px; background: rgba(244,242,233,.025);
+      overflow: hidden; white-space: nowrap;
+    }
+    .news-flash .flash-label { flex: none; color: var(--coral); font-family: var(--mono); font-size: 7px; letter-spacing: .06em; }
+    .news-flash .flash-text { overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; }
+
+    /* Paper portfolio */
+    .portfolio-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 12px; }
+    .portfolio-card {
+      padding: 24px; border: 1px solid var(--line); border-radius: var(--radius);
+      background: linear-gradient(145deg, rgba(244,242,233,.045), rgba(244,242,233,.012));
+    }
+    .portfolio-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+    .portfolio-head h3 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.02em; }
+    .portfolio-head .mono { margin-top: 5px; color: var(--muted-2); }
+    .portfolio-value { margin-top: 26px; font-family: var(--mono); font-size: clamp(34px, 4.5vw, 58px); letter-spacing: -.08em; line-height: 1; }
+    .portfolio-pnl { display: flex; align-items: center; gap: 9px; margin-top: 9px; font-family: var(--mono); font-size: 10px; }
+    .portfolio-chart { position: relative; height: 180px; margin-top: 20px; }
+    .portfolio-chart svg { width: 100%; height: 100%; overflow: visible; }
+    .portfolio-chart .chart-grid { stroke: rgba(244,242,233,.07); stroke-width: 1; }
+    .portfolio-chart .chart-line { fill: none; stroke: var(--lime); stroke-width: 2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 10px rgba(215,255,63,.25)); }
+    .portfolio-chart .chart-area { fill: url(#areaGrad); }
+    .portfolio-chart .chart-dot { fill: var(--lime); }
+    .portfolio-actions { display: flex; gap: 8px; margin-top: 17px; }
+    .holdings { display: flex; flex-direction: column; gap: 1px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--line); }
+    .holding {
+      display: grid; grid-template-columns: 1.1fr .7fr .7fr auto; gap: 10px; align-items: center;
+      padding: 13px 14px; background: var(--ink); transition: background .2s;
+    }
+    .holding:hover { background: rgba(244,242,233,.03); }
+    .holding .h-symbol { font-family: var(--mono); font-size: 10px; }
+    .holding .h-name { margin-top: 3px; color: var(--muted-2); font-size: 9px; }
+    .holding .h-qty { color: var(--muted); font-family: var(--mono); font-size: 8px; }
+    .holding .h-pnl { font-family: var(--mono); font-size: 8px; text-align: right; }
+    .holding .h-sell { padding: 4px 7px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); background: transparent; font-family: var(--mono); font-size: 6px; letter-spacing: .04em; }
+    .holding .h-sell:hover { color: var(--coral); border-color: rgba(255,95,122,.35); }
+    .holdings-empty { padding: 26px 18px; color: var(--muted); background: var(--ink); font-size: 11px; text-align: center; }
+
+    /* Footer */
+    .site-footer { position: relative; padding: 80px 0 28px; border-top: 1px solid var(--line); overflow: hidden; }
+    .footer-top { display: grid; grid-template-columns: 1.2fr .8fr; gap: 40px; align-items: start; }
+    .footer-word {
+      font-size: clamp(70px, 15vw, 210px); font-weight: 800; line-height: .72;
+      letter-spacing: -.1em; color: var(--paper);
+    }
+    .footer-word em { color: var(--lime); font-family: var(--serif); font-weight: 400; }
+    .footer-copy { max-width: 420px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .footer-copy strong { color: var(--paper); }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 26px; color: var(--muted); font-size: 11px; }
+    .footer-links a:hover { color: var(--lime); }
+    .footer-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 70px; padding-top: 20px; border-top: 1px solid var(--line-soft); color: var(--muted-2); font-family: var(--mono); font-size: 7px; letter-spacing: .05em; text-transform: uppercase; }
+    .disclaimer { max-width: 850px; margin-top: 16px; color: var(--muted-2); font-size: 9px; line-height: 1.6; }
+
+    /* Drawer, modal, toast */
+    .overlay {
+      position: fixed; inset: 0; z-index: 150; background: rgba(0,0,0,.58);
+      opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s;
+      backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+    }
+    .overlay.open { opacity: 1; visibility: visible; }
+    .drawer {
+      position: fixed; z-index: 160; top: 0; right: 0; bottom: 0; width: min(430px, 100%);
+      padding: 24px; border-left: 1px solid var(--line); background: #0a0c0f;
+      transform: translateX(102%); transition: transform .45s var(--ease);
+      display: flex; flex-direction: column; overflow-y: auto;
+    }
+    .drawer.open { transform: none; }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .drawer-head h3 { margin: 0; font-size: 22px; letter-spacing: -.05em; }
+    .icon-btn {
+      display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+      border: 1px solid var(--line); border-radius: 50%; background: transparent;
+      color: var(--paper); font-size: 18px; line-height: 1; transition: .2s;
+    }
+    .icon-btn:hover { border-color: rgba(215,255,63,.4); color: var(--lime); transform: rotate(90deg); }
+    .trade-symbol { margin-top: 28px; padding: 17px; border: 1px solid var(--line); border-radius: 16px; background: rgba(244,242,233,.025); }
+    .trade-symbol .ts-name { font-size: 22px; font-weight: 800; letter-spacing: -.05em; }
+    .trade-symbol .ts-sub { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .trade-symbol .ts-price { margin-top: 14px; font-family: var(--mono); font-size: 25px; letter-spacing: -.06em; }
+    .side-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 18px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; }
+    .side-toggle button { min-height: 36px; border: 0; border-radius: 999px; color: var(--muted); background: transparent; font-size: 11px; font-weight: 700; }
+    .side-toggle button.active[data-side="buy"] { color: var(--ink); background: var(--mint); }
+    .side-toggle button.active[data-side="sell"] { color: var(--ink); background: var(--coral); }
+    .field { margin-top: 17px; }
+    .field label { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-family: var(--mono); font-size: 8px; letter-spacing: .05em; text-transform: uppercase; }
+    .field label span { color: var(--muted-2); font-size: 7px; }
+    .field input, .field select {
+      width: 100%; height: 46px; margin-top: 7px; padding: 0 12px; border: 1px solid var(--line);
+      border-radius: 10px; color: var(--paper); background: rgba(244,242,233,.03);
+      font-family: var(--mono); font-size: 13px;
+    }
+    .field input:focus, .field select:focus { border-color: rgba(215,255,63,.5); outline: 0; }
+    .order-summary { margin-top: 20px; padding: 14px 0 0; border-top: 1px solid var(--line); }
+    .order-summary div { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; color: var(--muted); font-family: var(--mono); font-size: 9px; }
+    .order-summary div:first-child { margin-top: 0; }
+    .order-summary b { color: var(--paper); font-weight: 400; }
+    .drawer-foot { margin-top: auto; padding-top: 24px; }
+    .drawer-foot .fine { margin: 12px 0 0; color: var(--muted-2); font-family: var(--mono); font-size: 7px; line-height: 1.6; text-align: center; }
+    .drawer .btn { width: 100%; }
+
+    .modal {
+      position: fixed; z-index: 170; left: 50%; top: 50%; width: min(700px, calc(100% - 32px));
+      max-height: min(82vh, 780px); overflow-y: auto; padding: 28px;
+      border: 1px solid var(--line); border-radius: 22px; background: #0a0c0f;
+      transform: translate(-50%, -46%) scale(.97); opacity: 0; visibility: hidden;
+      transition: opacity .3s, transform .3s var(--ease), visibility .3s;
+      box-shadow: 0 30px 100px rgba(0,0,0,.55);
+    }
+    .modal.open { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+    .modal-head h3 { margin: 0; font-size: 32px; line-height: .95; letter-spacing: -.06em; }
+    .modal-head .modal-sub { margin-top: 7px; color: var(--muted); font-size: 11px; }
+    .modal-body { margin-top: 24px; }
+    .detail-price { display: flex; align-items: baseline; gap: 10px; font-family: var(--mono); }
+    .detail-price strong { font-size: 30px; letter-spacing: -.07em; }
+    .detail-price span { font-size: 10px; }
+    .detail-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin-top: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--line); overflow: hidden; }
+    .detail-grid div { padding: 12px; background: rgba(7,8,10,.7); }
+    .detail-grid dt { color: var(--muted-2); font-family: var(--mono); font-size: 6px; letter-spacing: .06em; text-transform: uppercase; }
+    .detail-grid dd { margin: 5px 0 0; font-family: var(--mono); font-size: 11px; }
+    .detail-copy { margin-top: 22px; color: #b9bcc0; font-size: 13px; line-height: 1.6; }
+    .detail-copy h4 { margin: 0 0 6px; color: var(--paper); font-size: 11px; font-weight: 600; }
+    .detail-copy p { margin: 0 0 16px; }
+    .risk-box { padding: 12px 14px; border: 1px solid rgba(255,165,82,.22); border-radius: 10px; color: #d8c0a7; background: rgba(255,165,82,.05); font-size: 11px; line-height: 1.5; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 22px; }
+    .modal-actions .btn { flex: 1; }
+    .table-wrap { overflow-x: auto; margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 9px; }
+    th { padding: 10px 12px; color: var(--muted-2); background: rgba(244,242,233,.03); font-weight: 400; letter-spacing: .05em; text-align: left; text-transform: uppercase; }
+    td { padding: 12px; border-top: 1px solid var(--line-soft); }
+    td b { font-weight: 400; color: var(--paper); }
+    td .up, td .down { font-size: 9px; }
+
+    .toast-holder { position: fixed; z-index: 300; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast {
+      max-width: 330px; padding: 12px 15px; border: 1px solid rgba(215,255,63,.25);
+      border-radius: 10px; color: var(--paper); background: rgba(12,14,17,.94);
+      box-shadow: 0 14px 40px rgba(0,0,0,.35); font-size: 11px;
+      animation: toastIn .35s var(--ease), toastOut .35s ease 3.6s forwards;
+    }
+    .toast b { color: var(--lime); font-weight: 600; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } }
+    @keyframes toastOut { to { opacity: 0; transform: translateY(6px); } }
+
+    /* Responsive */
+    @media (max-width: 1180px) {
+      .nav-links { gap: 17px; margin-left: 10px; }
+      .market-clock { display: none; }
+    }
+    @media (max-width: 1040px) {
+      .picks-grid { grid-template-columns: repeat(6, 1fr); }
+      .pick-card { grid-column: span 3; }
+      .pick-card.featured { grid-column: span 6; grid-row: auto; }
+      .screener-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 900px) {
+      .nav-links, .mode-pill { display: none; }
+      .menu-btn { display: block; }
+      .nav-actions { margin-left: auto; }
+      .site-nav.mobile-open { background: rgba(7,8,10,.96); backdrop-filter: blur(20px); }
+      .site-nav.mobile-open .nav-links {
+        display: flex; position: absolute; left: 20px; right: 20px; top: 72px;
+        flex-direction: column; align-items: flex-start; gap: 15px; margin: 0;
+        padding: 18px; border: 1px solid var(--line); border-radius: 16px;
+        background: #0a0c0f; box-shadow: 0 24px 70px rgba(0,0,0,.45);
+      }
+      .site-nav.mobile-open .nav-links a { font-size: 14px; }
+      .hero { padding-top: 100px; }
+      .hero-grid { grid-template-columns: 1fr; gap: 8px; }
+      .hero-copy { padding-top: 22px; }
+      .hero-visual { min-height: 460px; margin-top: -10px; }
+      .scene-wrap { inset: -4% -4% -6%; }
+      .hero h1 { font-size: clamp(62px, 16vw, 130px); }
+      .section-head { grid-template-columns: 1fr; gap: 18px; }
+      .playbook-grid, .news-layout, .portfolio-grid { grid-template-columns: 1fr; }
+      .strategy-card.hero-strategy { min-height: 430px; }
+      .footer-top { grid-template-columns: 1fr; }
+      .footer-word { font-size: clamp(76px, 20vw, 160px); }
+    }
+    @media (max-width: 680px) {
+      :root { --radius: 18px; }
+      .container { width: calc(100% - 40px); }
+      .nav-inner { min-height: 66px; }
+      .brand { font-size: 19px; }
+      .nav-cta { display: none; }
+      .hero { padding-top: 90px; }
+      .hero h1 { font-size: clamp(54px, 19vw, 96px); }
+      .hero-sub { font-size: 14px; margin-top: 24px; }
+      .hero-visual { min-height: 380px; }
+      .float-card.nifty { top: 12%; left: 0; width: 135px; padding: 11px; }
+      .float-card.bank { bottom: 16%; right: 0; width: 142px; padding: 11px; }
+      .float-card.pick-float { bottom: 1%; left: 0; width: 165px; padding: 11px; }
+      .float-card .fc-value { font-size: 16px; }
+      .float-card.pick-float .fc-value { font-size: 12px; }
+      .scene-hud { display: none; }
+      .scroll-cue { padding-bottom: 14px; }
+      .section { padding: 74px 0; }
+      .section-head h2 { font-size: clamp(36px, 10vw, 56px); }
+      .terminal-top { align-items: flex-start; }
+      .tabs { width: 100%; overflow-x: auto; }
+      .tab { flex: 1; min-width: max-content; padding: 0 13px; font-size: 11px; }
+      .terminal-meta { width: 100%; justify-content: space-between; }
+      .terminal-meta .desk-note { display: none; }
+      .picks-grid { grid-template-columns: 1fr; }
+      .pick-card, .pick-card.featured { grid-column: auto; min-height: 0; padding: 18px; }
+      .pick-card.featured .pick-name h3 { font-size: 34px; }
+      .pick-card.featured .pick-metrics { grid-template-columns: repeat(2, 1fr); }
+      .pick-card.featured::after { font-size: 30px; }
+      .pick-spark, .pick-card.featured .pick-spark { height: 48px; margin-top: 10px; }
+      .pick-card.featured .pick-thesis { font-size: 12px; margin-top: 14px; }
+      .pick-card.featured .pick-metrics { margin-top: 17px; padding-top: 14px; }
+      .context-strip { grid-template-columns: repeat(2, 1fr); }
+      .screener-grid { grid-template-columns: 1fr; }
+      .screener-card { min-height: 190px; }
+      .news-lead { min-height: 360px; padding: 20px; }
+      .news-lead::before { font-size: 36px; }
+      .news-lead h3 { font-size: 32px; }
+      .news-item { grid-template-columns: 38px 1fr; }
+      .news-tag { display: none; }
+      .holding { grid-template-columns: 1.2fr .7fr auto; }
+      .holding .h-qty { display: none; }
+      .portfolio-card { padding: 18px; }
+      .portfolio-chart { height: 140px; }
+      .footer-word { font-size: clamp(62px, 19vw, 110px); }
+      .footer-bottom { margin-top: 46px; }
+      .cursor, .cursor-ring { display: none; }
+      .modal { padding: 20px; }
+      .detail-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+      .reveal { opacity: 1; transform: none; }
+      .hero h1 .line > span { transform: none; }
+    }
+  </style>
+</head>
+<body data-page="screeners">
+  <a class="skip" href="longterm.html">Skip to the terminal</a>
+  <div class="noise" aria-hidden="true"></div>
+  <div class="grid-bg" aria-hidden="true"></div>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+  <div class="cursor" id="cursor" aria-hidden="true"></div>
+  <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
+
+  <div class="loader" id="loader" role="status" aria-label="Loading GAINZ">
+    <div class="loader-inner">
+      <div class="loader-mark">GAIN<b>Z</b></div>
+      <div class="loader-bar"><i id="loaderBar"></i></div>
+      <div class="loader-meta mono"><span>MARKET MODE</span><span id="loaderPct">00</span></div>
+    </div>
+  </div>
+
+  <header class="site-nav" id="siteNav">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="GAINZ home">
+        <span class="spark" aria-hidden="true">*</span>
+        GAINZ
+        <small>®</small>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="longterm.html">Long term</a>
+        <a href="intraday.html">Intraday</a>
+        <a href="fno.html">F&amp;O</a>
+        <a href="playbook.html">Playbook</a>
+        <a href="screeners.html" class="active" aria-current="page">Screeners</a>
+        <a href="news.html">News desk</a>
+        <a href="paper.html">Paper desk</a>
+      </nav>
+      <div class="nav-actions">
+        <div class="market-clock mono" id="marketClock"><i></i><span>IST --:--</span></div>
+        <button class="mode-pill" data-open-live type="button"><i></i>PAPER MODE</button>
+        <button class="nav-cta" data-nav="longterm.html" type="button">Enter terminal</button>
+        <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" type="button"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="dot"></span>
+            India's market terminal — built different
+            <span class="demo" id="feedBadge">DEMO FEED</span>
+          </div>
+          <h1 id="heroTitle">
+            <span class="line"><span>MARKET</span></span>
+            <span class="line"><span>MODE: <em>ON.</em></span></span>
+          </h1>
+          <p class="hero-sub">
+            Five sharp picks. Three ways to play. Zero finance-bro gatekeeping.
+            Scan the setup, paper-trade the idea, and keep your <strong>real money</strong>
+            out of the group chat.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" data-nav="longterm.html" type="button">See today's five <span class="arrow">↗</span></button>
+            <button class="btn btn-ghost" data-open-live type="button">Why paper mode?</button>
+          </div>
+          <div class="hero-trust">
+            <span>NSE + BSE coverage</span>
+            <span>F&amp;O · Nifty · Bank Nifty</span>
+            <span>No real orders</span>
+          </div>
+        </div>
+
+        <div class="hero-visual" id="heroVisual">
+          <div class="scene-wrap">
+            <canvas id="scene" aria-label="Animated 3D market orb"></canvas>
+            <div class="scene-fallback" id="sceneFallback" aria-hidden="true"></div>
+          </div>
+          <div class="scene-hud" aria-hidden="true">
+            <div class="hud-top">GAINZ / 3D ENGINE<br>ORBITAL MARKET VIEW</div>
+            <div class="hud-bottom">X 0.0082 · Y 0.0141<br>RENDER 60 FPS</div>
+          </div>
+          <div class="visual-chip"><i></i>3D MARKET ORB</div>
+
+          <div class="float-card nifty" data-tilt>
+            <div class="fc-row"><span class="fc-label">NIFTY 50</span><span class="fc-tag">LIVE</span></div>
+            <div class="fc-value" data-index-price="nifty">26,148.30</div>
+            <div class="fc-change up" data-index-change="nifty">▲ 0.62%</div>
+            <svg class="fc-spark" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 25 L10 21 L20 23 L30 17 L40 19 L50 12 L60 15 L70 9 L80 12 L90 6 L100 9 L110 4 L120 7" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+            </svg>
+          </div>
+
+          <div class="float-card bank" data-tilt>
+            <div class="fc-row"><span class="fc-label">BANK NIFTY</span><span class="fc-tag">LIVE</span></div>
+            <div class="fc-value" data-index-price="bank">59,420.15</div>
+            <div class="fc-change up" data-index-change="bank">▲ 0.84%</div>
+            <svg class="fc-spark" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 27 L10 24 L20 25 L30 18 L40 20 L50 14 L60 16 L70 10 L80 13 L90 7 L100 10 L110 5 L120 8" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+            </svg>
+          </div>
+
+          <div class="float-card pick-float" data-tilt>
+            <div class="fc-row"><span class="fc-label">TOP PICK / 01</span><span class="fc-tag">MODEL</span></div>
+            <div class="fc-value">HAL <span class="up">+1.38%</span></div>
+            <div class="fc-sub">Defence order book · target ₹5,650</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container scroll-cue">
+        <span>Scroll to lock in</span>
+        <span class="mouse" aria-hidden="true"></span>
+        <span>Simulated data · not investment advice</span>
+      </div>
+    </section>
+
+    <div class="ticker" aria-label="Simulated market ticker">
+      <div class="ticker-track" id="tickerTrack"></div>
+    </div>
+
+    <section class="section" id="terminal" aria-labelledby="terminalTitle">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="section-kicker">01 / Today's desk</div>
+            <h2 id="terminalTitle">Five picks.<br><em>One clean read.</em></h2>
+          </div>
+          <div>
+            <p class="section-desc">
+              A <strong>five-factor model</strong> across momentum, quality, flows and risk.
+              Switch horizons, check the setup, then take it to the paper desk.
+            </p>
+            <span class="note">Illustrative model portfolio · not personalised advice</span>
+          </div>
+        </div>
+
+        <div class="terminal-top reveal">
+          <div class="tabs" role="tablist" aria-label="Pick horizon">
+            <a class="tab" role="tab" href="longterm.html" aria-selected="false" aria-controls="picksGrid" data-tab="longterm"><span class="tab-dot"></span>Long term</a>
+            <a class="tab" role="tab" href="intraday.html" aria-selected="false" aria-controls="picksGrid" data-tab="intraday"><span class="tab-dot"></span>Intraday</a>
+            <a class="tab" role="tab" href="fno.html" aria-selected="false" aria-controls="picksGrid" data-tab="fno"><span class="tab-dot"></span>F&amp;O</a>
+          </div>
+          <div class="fno-switch" id="fnoSwitch" role="group" aria-label="F&O universe" hidden>
+            <button type="button" data-fno="stocks" class="active">Stocks</button>
+            <button type="button" data-fno="nifty">Nifty</button>
+          </div>
+          <div class="terminal-meta">
+            <span id="asOf">SAMPLE FEED · 15:30 IST</span>
+            <span class="desk-note">Desk note: <b>Nifty above 26,000, but expiry week is a trap.</b> Keep size small.</span>
+          </div>
+        </div>
+
+        <div class="picks-grid reveal" id="picksGrid" role="tabpanel" aria-live="polite"></div>
+
+        <div class="context-strip reveal" aria-label="Market context">
+          <div class="context-item">
+            <div class="ci-label"><span>INDIA VIX</span><span>RISK</span></div>
+            <div class="ci-value" data-index-price="vix">13.42</div>
+            <div class="ci-sub down" data-index-change="vix">▼ 2.10% · cooling</div>
+          </div>
+          <div class="context-item">
+            <div class="ci-label"><span>MARKET BREADTH</span><span>NSE</span></div>
+            <div class="ci-value">1,842 <span class="muted">/ 1,106</span></div>
+            <div class="breadth"><div class="breadth-bar"><i></i></div><span>ADV / DEC</span></div>
+          </div>
+          <div class="context-item">
+            <div class="ci-label"><span>FII / DII FLOWS</span><span>₹ CR</span></div>
+            <div class="ci-value up">+2,840</div>
+            <div class="ci-sub">DII net buyers · 4th session</div>
+          </div>
+          <div class="context-item">
+            <div class="ci-label"><span>EVENT RISK</span><span>NEXT 48H</span></div>
+            <div class="ci-value">F&amp;O expiry</div>
+            <div class="ci-sub">Weekly contracts roll Thursday</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="playbook" aria-labelledby="playbookTitle">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="section-kicker">02 / Premium playbook</div>
+            <h2 id="playbookTitle">Options,<br><em>without the vibes.</em></h2>
+          </div>
+          <div>
+            <p class="section-desc">
+              Defined-risk structures for Nifty and Bank Nifty. Every card shows the legs,
+              max profit, max loss and the probability the structure finishes in profit.
+            </p>
+            <span class="note">Options are leveraged · premiums shown are illustrative</span>
+          </div>
+        </div>
+        <div class="playbook-grid reveal" id="playbookGrid"></div>
+      </div>
+    </section>
+
+    <section class="section" id="screeners" aria-labelledby="screenersTitle">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="section-kicker">03 / The screener shelf</div>
+            <h2 id="screenersTitle">Find the<br><em>misfits.</em></h2>
+          </div>
+          <div>
+            <p class="section-desc">
+              Six India-ready lenses — momentum, quality, breakouts, mean reversion,
+              F&amp;O open interest and delivery spikes. Run one and inspect the five names.
+            </p>
+            <span class="note">Screeners use sample fundamentals and price data</span>
+          </div>
+        </div>
+        <div class="screener-grid reveal" id="screenerGrid"></div>
+      </div>
+    </section>
+
+    <section class="section" id="news" aria-labelledby="newsTitle">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="section-kicker">04 / Fast news desk</div>
+            <h2 id="newsTitle">News that<br><em>moves price.</em></h2>
+          </div>
+          <div>
+            <p class="section-desc">
+              A demo newsroom built for the first 15 minutes: macro, earnings, flows,
+              regulation and global cues — ranked by how hard they can hit a sector.
+            </p>
+            <span class="note">Headlines are illustrative, not a live wire</span>
+          </div>
+        </div>
+
+        <div class="news-layout reveal">
+          <article class="news-lead" id="newsLead" aria-live="polite"></article>
+          <div>
+            <div class="news-filters" id="newsFilters" role="group" aria-label="Filter news"></div>
+            <div class="news-list" id="newsList"></div>
+            <div class="news-flash">
+              <span class="flash-label">FAST WIRE</span>
+              <span class="flash-text" id="newsFlash">Loading the demo wire…</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="paper" aria-labelledby="paperTitle">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="section-kicker">05 / Paper desk</div>
+            <h2 id="paperTitle">Practice the<br><em>expensive part.</em></h2>
+          </div>
+          <div>
+            <p class="section-desc">
+              A virtual ₹10,00,000 portfolio. Buy a pick, watch the P&amp;L move, and make
+              your mistakes here — where the only thing that gets hurt is your ego.
+            </p>
+            <span class="note">Paper trading only · no real money moves</span>
+          </div>
+        </div>
+
+        <div class="portfolio-grid reveal">
+          <div class="portfolio-card">
+            <div class="portfolio-head">
+              <div>
+                <h3>Virtual portfolio</h3>
+                <div class="mono">GAINZ PAPER DESK · ₹ INR</div>
+              </div>
+              <button class="icon-btn" data-reset-portfolio type="button" title="Reset demo portfolio" aria-label="Reset demo portfolio">↺</button>
+            </div>
+            <div class="portfolio-value" id="portfolioValue">₹10,00,000</div>
+            <div class="portfolio-pnl" id="portfolioPnl"><span class="up">▲ ₹0.00</span><span class="mono">TOTAL P&amp;L</span></div>
+            <div class="portfolio-chart" aria-label="Virtual portfolio performance chart">
+              <svg viewBox="0 0 600 180" preserveAspectRatio="none" role="img">
+                <defs>
+                  <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#d7ff3f" stop-opacity=".24"/>
+                    <stop offset="100%" stop-color="#d7ff3f" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <line class="chart-grid" x1="0" y1="45" x2="600" y2="45"/>
+                <line class="chart-grid" x1="0" y1="90" x2="600" y2="90"/>
+                <line class="chart-grid" x1="0" y1="135" x2="600" y2="135"/>
+                <path class="chart-area" id="chartArea" d="M0 150 L0 180 L600 180 L600 150 Z"/>
+                <path class="chart-line" id="chartLine" d="M0 150 L600 150"/>
+                <circle class="chart-dot" id="chartDot" cx="600" cy="150" r="4"/>
+              </svg>
+            </div>
+            <div class="portfolio-actions">
+              <button class="btn btn-primary btn-small" data-nav="longterm.html" type="button">Find a pick</button>
+              <button class="btn btn-ghost btn-small" data-open-live type="button">How paper mode works</button>
+            </div>
+          </div>
+
+          <div class="portfolio-card">
+            <div class="portfolio-head">
+              <div>
+                <h3>Open positions</h3>
+                <div class="mono" id="holdingCount">3 demo positions</div>
+              </div>
+              <span class="impact low">VIRTUAL</span>
+            </div>
+            <div class="holdings" id="holdingsList"></div>
+            <div class="order-summary">
+              <div><span>Available cash</span><b id="cashValue">₹8,00,000</b></div>
+              <div><span>Invested</span><b id="investedValue">₹2,00,000</b></div>
+              <div><span>Total P&amp;L</span><b id="totalPnl">₹0.00</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div>
+          <div class="footer-word">GAIN<em>Z</em></div>
+        </div>
+        <div>
+          <p class="footer-copy">
+            <strong>Market mode: on.</strong> GAINZ is a front-end concept for Indian
+            market discovery and paper trading. It is not a broker, exchange, investment
+            adviser or research analyst.
+          </p>
+          <div class="footer-links">
+            <a href="longterm.html">Today's picks</a>
+            <a href="playbook.html">F&amp;O playbook</a>
+            <a href="screeners.html">Screeners</a>
+            <a href="news.html">News desk</a>
+            <a href="paper.html">Paper desk</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 GAINZ — built for the timeline, not the boardroom.</span>
+        <span>Simulated feed · not financial advice · no real orders</span>
+      </div>
+      <p class="disclaimer">
+        All prices, levels, fundamentals, news headlines and performance figures on this
+        page are illustrative and may not reflect live market conditions. Options and
+        intraday trading carry a high risk of loss. Nothing here is personalised
+        investment advice. Before trading, consult a SEBI-registered adviser and use a
+        broker-authorised order route. Live trading requires secure server-side broker
+        authentication, order validation, risk checks and applicable regulatory compliance.
+      </p>
+    </div>
+  </footer>
+
+  <div class="overlay" id="overlay"></div>
+
+  <aside class="drawer" id="tradeDrawer" aria-hidden="true" aria-labelledby="tradeTitle">
+    <div class="drawer-head">
+      <div>
+        <div class="mono" style="color:var(--muted)">Paper order</div>
+        <h3 id="tradeTitle">Make the call.</h3>
+      </div>
+      <button class="icon-btn" id="closeDrawer" type="button" aria-label="Close order ticket">×</button>
+    </div>
+    <div id="tradeBody"></div>
+  </aside>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <div>
+        <h3 id="modalTitle">Setup</h3>
+        <div class="modal-sub" id="modalSub">Model view</div>
+      </div>
+      <button class="icon-btn" id="closeModal" type="button" aria-label="Close dialog">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+
+  <div class="toast-holder" id="toastHolder" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module">
+    /* ------------------------------------------------------------------ */
+    /* Data                                                               */
+    /* ------------------------------------------------------------------ */
+    const longterm = [
+      {
+        id: "hal", symbol: "HAL", name: "Hindustan Aeronautics", sector: "Defence",
+        price: 4826.40, change: 1.38,
+        thesis: "Record order book and a clean balance sheet. The market is paying for visibility, not hope.",
+        metrics: [["Target", "₹5,650"], ["Upside", "+17.1%"], ["P/E", "34.2x"], ["ROE", "24.8%"]],
+        levels: { entry: "₹4,760–4,840", target: "₹5,650", stop: "₹4,420", rr: "1 : 2.1" },
+        risk: "Execution timelines and defence budget cycles can stretch the thesis."
+      },
+      {
+        id: "icici", symbol: "ICICIBANK", name: "ICICI Bank", sector: "Financials",
+        price: 1368.20, change: 0.74,
+        thesis: "Best-in-class deposit franchise with a cleaner book. The boring compounder that keeps showing up.",
+        metrics: [["Target", "₹1,540"], ["Upside", "+12.6%"], ["P/E", "18.4x"], ["ROE", "17.9%"]],
+        levels: { entry: "₹1,340–1,375", target: "₹1,540", stop: "₹1,270", rr: "1 : 1.9" },
+        risk: "A sharp deposit-rate war or a growth slowdown can compress margins."
+      },
+      {
+        id: "trent", symbol: "TRENT", name: "Trent", sector: "Retail",
+        price: 5740.50, change: 1.12,
+        thesis: "Store additions plus strong throughput. Premium retail is still finding room to run.",
+        metrics: [["Target", "₹6,800"], ["Upside", "+18.5%"], ["P/E", "92.0x"], ["ROE", "22.4%"]],
+        levels: { entry: "₹5,600–5,760", target: "₹6,800", stop: "₹5,180", rr: "1 : 2.0" },
+        risk: "Rich valuation leaves little room for a same-store-sales miss."
+      },
+      {
+        id: "tatapower", symbol: "TATAPOWER", name: "Tata Power", sector: "Energy",
+        price: 438.60, change: 2.04,
+        thesis: "The grid, the rooftop and the charging plug. A cleaner way to own India's power build-out.",
+        metrics: [["Target", "₹512"], ["Upside", "+16.7%"], ["P/E", "29.1x"], ["ROE", "11.8%"]],
+        levels: { entry: "₹425–442", target: "₹512", stop: "₹396", rr: "1 : 2.3" },
+        risk: "Regulatory tariff changes and project execution can swing earnings."
+      },
+      {
+        id: "unominda", symbol: "UNOMINDA", name: "Uno Minda", sector: "Auto ancillary",
+        price: 1186.30, change: -0.42,
+        thesis: "Content per vehicle keeps rising. The pick-and-shovel play on premiumisation and EVs.",
+        metrics: [["Target", "₹1,390"], ["Upside", "+17.2%"], ["P/E", "38.6x"], ["ROE", "16.4%"]],
+        levels: { entry: "₹1,150–1,190", target: "₹1,390", stop: "₹1,080", rr: "1 : 2.1" },
+        risk: "Auto demand cyclicality and client concentration are the main watch items."
+      }
+    ];
+
+    const intraday = [
+      {
+        id: "reliance-intra", symbol: "RELIANCE", name: "Reliance Industries", sector: "Energy",
+        price: 1494.20, change: 0.92,
+        thesis: "VWAP reclaim with volume expansion. Long only while price holds above the opening range.",
+        metrics: [["Bias", "Long"], ["VWAP", "₹1,486"], ["RSI", "63"], ["Volume", "1.8×"]],
+        levels: { entry: "Above ₹1,492", target: "₹1,518", stop: "₹1,474", rr: "1 : 1.4" },
+        risk: "Intraday setups decay after 14:30 IST. Use a hard stop and no averaging down."
+      },
+      {
+        id: "hdfcbank-intra", symbol: "HDFCBANK", name: "HDFC Bank", sector: "Financials",
+        price: 1784.60, change: 0.66,
+        thesis: "Relative strength versus Bank Nifty. A clean break of the morning high keeps the momentum trade alive.",
+        metrics: [["Bias", "Long"], ["VWAP", "₹1,774"], ["RSI", "61"], ["Volume", "1.5×"]],
+        levels: { entry: "Above ₹1,780", target: "₹1,806", stop: "₹1,762", rr: "1 : 1.4" },
+        risk: "Bank Nifty divergence can invalidate the setup quickly."
+      },
+      {
+        id: "tatamotors-intra", symbol: "TATAMOTORS", name: "Tata Motors", sector: "Auto",
+        price: 1028.45, change: 1.85,
+        thesis: "Volume spike plus a tight consolidation. The first pullback to VWAP is the cleaner entry.",
+        metrics: [["Bias", "Long"], ["VWAP", "₹1,018"], ["RSI", "67"], ["Volume", "2.3×"]],
+        levels: { entry: "Above ₹1,024", target: "₹1,048", stop: "₹1,012", rr: "1 : 1.9" },
+        risk: "High-beta name; a broad-market fade can hit the stop fast."
+      },
+      {
+        id: "infy-intra", symbol: "INFY", name: "Infosys", sector: "IT",
+        price: 1642.10, change: 0.54,
+        thesis: "Gap-fill continuation after a quiet open. Needs IT index confirmation to avoid a false breakout.",
+        metrics: [["Bias", "Long"], ["VWAP", "₹1,648"], ["RSI", "56"], ["Volume", "1.2×"]],
+        levels: { entry: "Above ₹1,638", target: "₹1,682", stop: "₹1,622", rr: "1 : 2.2" },
+        risk: "Low volume makes the breakout vulnerable to a quick reversal."
+      },
+      {
+        id: "sbin-intra", symbol: "SBIN", name: "State Bank of India", sector: "Financials",
+        price: 846.30, change: -0.28,
+        thesis: "Range-bound until the 848 reclaim. A short below VWAP is the alternate setup, not the base case.",
+        metrics: [["Bias", "Neutral"], ["VWAP", "₹844"], ["RSI", "49"], ["Volume", "0.9×"]],
+        levels: { entry: "Above ₹848", target: "₹858", stop: "₹834", rr: "1 : 1.1" },
+        risk: "Choppy price action; skip if the opening range stays under 0.6%."
+      }
+    ];
+
+    const fnoStocks = [
+      {
+        id: "reliance-ce", symbol: "RELIANCE 1500 CE", name: "Reliance · weekly option", sector: "F&O · Stock",
+        price: 28.40, change: 12.60,
+        thesis: "Long buildup in futures with call writers covering. A spot move above 1,500 opens the 1,520 zone.",
+        metrics: [["Spot", "₹1,494"], ["OI chg", "+18%"], ["IV", "22.4%"], ["Delta", "0.46"]],
+        levels: { entry: "₹26–29", target: "₹44", stop: "₹18", rr: "1 : 1.8" },
+        risk: "Theta decays fast. Exit if spot loses 1,480 or IV collapses."
+      },
+      {
+        id: "hdfcbank-ce", symbol: "HDFCBANK 1800 CE", name: "HDFC Bank · weekly option", sector: "F&O · Stock",
+        price: 24.75, change: 9.30,
+        thesis: "Call OI shifting higher while price holds above 1,775. Bank Nifty leadership supports the long side.",
+        metrics: [["Spot", "₹1,784"], ["OI chg", "+12%"], ["IV", "19.8%"], ["Delta", "0.41"]],
+        levels: { entry: "₹22–26", target: "₹38", stop: "₹16", rr: "1 : 1.6" },
+        risk: "A Bank Nifty reversal can crush the premium even if spot is flat."
+      },
+      {
+        id: "tcs-pe", symbol: "TCS 3300 PE", name: "TCS · weekly option", sector: "F&O · Stock",
+        price: 38.20, change: 7.15,
+        thesis: "Put writers adding exposure near 3,280 while IT momentum cools. A hedge for a broader tech pullback.",
+        metrics: [["Spot", "₹3,292"], ["OI chg", "+9%"], ["IV", "24.1%"], ["Delta", "-0.38"]],
+        levels: { entry: "₹34–39", target: "₹56", stop: "₹26", rr: "1 : 1.8" },
+        risk: "A short-covering rally in IT can wipe out the premium quickly."
+      },
+      {
+        id: "tatamotors-ce", symbol: "TATAMOTORS 1040 CE", name: "Tata Motors · weekly option", sector: "F&O · Stock",
+        price: 18.60, change: 15.20,
+        thesis: "Volume breakout in cash plus fresh long buildup in futures. Momentum favours the 1,040 call.",
+        metrics: [["Spot", "₹1,028"], ["OI chg", "+24%"], ["IV", "31.2%"], ["Delta", "0.39"]],
+        levels: { entry: "₹17–19", target: "₹30", stop: "₹12", rr: "1 : 1.7" },
+        risk: "High IV means a post-breakout pause can hurt the position fast."
+      },
+      {
+        id: "sbin-ce", symbol: "SBIN 850 CE", name: "SBI · weekly option", sector: "F&O · Stock",
+        price: 12.45, change: -4.60,
+        thesis: "Momentum is fading below the 848 reclaim. Watch for a late-session OI shift before committing.",
+        metrics: [["Spot", "₹846"], ["OI chg", "-6%"], ["IV", "18.6%"], ["Delta", "0.28"]],
+        levels: { entry: "₹11–13", target: "₹20", stop: "₹8", rr: "1 : 1.6" },
+        risk: "Low premium and choppy spot action; this is a lower-conviction setup."
+      }
+    ];
+
+    const fnoNifty = [
+      {
+        id: "nifty-26200-ce", symbol: "NIFTY 26200 CE", name: "Nifty 50 · weekly option", sector: "F&O · Index",
+        price: 148.50, change: 11.40,
+        thesis: "Index holding above 26,100 with call OI unwinding at 26,200. A momentum continuation trade into expiry.",
+        metrics: [["Spot", "₹26,148"], ["OI chg", "+14%"], ["IV", "13.8%"], ["Delta", "0.48"]],
+        levels: { entry: "₹140–152", target: "₹210", stop: "₹110", rr: "1 : 1.8" },
+        risk: "Expiry-week theta is brutal. Cut if Nifty loses 26,080."
+      },
+      {
+        id: "nifty-26000-pe", symbol: "NIFTY 26000 PE", name: "Nifty 50 · weekly option", sector: "F&O · Index",
+        price: 96.20, change: 8.70,
+        thesis: "A defined-risk hedge for a failed breakout. Put writers are still active at 26,000, so size small.",
+        metrics: [["Spot", "₹26,148"], ["OI chg", "+8%"], ["IV", "14.2%"], ["Delta", "-0.31"]],
+        levels: { entry: "₹90–100", target: "₹150", stop: "₹68", rr: "1 : 1.7" },
+        risk: "A clean breakout above 26,200 invalidates the hedge."
+      },
+      {
+        id: "banknifty-59500-ce", symbol: "BANKNIFTY 59500 CE", name: "Bank Nifty · weekly option", sector: "F&O · Index",
+        price: 214.60, change: 13.20,
+        thesis: "Bank Nifty leading the market with private banks doing the heavy lifting. Call OI is shifting higher.",
+        metrics: [["Spot", "₹59,420"], ["OI chg", "+17%"], ["IV", "16.4%"], ["Delta", "0.44"]],
+        levels: { entry: "₹200–220", target: "₹310", stop: "₹160", rr: "1 : 1.9" },
+        risk: "A rejection at 59,600 can trigger a fast premium unwind."
+      },
+      {
+        id: "nifty-26100-ce", symbol: "NIFTY 26100 CE", name: "Nifty 50 · weekly option", sector: "F&O · Index",
+        price: 112.80, change: -3.40,
+        thesis: "At-the-money exposure for a lower-debit continuation trade. Better risk-reward than chasing 26,200.",
+        metrics: [["Spot", "₹26,148"], ["OI chg", "+5%"], ["IV", "13.5%"], ["Delta", "0.55"]],
+        levels: { entry: "₹108–116", target: "₹168", stop: "₹84", rr: "1 : 1.8" },
+        risk: "Needs immediate follow-through; otherwise theta takes over."
+      },
+      {
+        id: "banknifty-59000-pe", symbol: "BANKNIFTY 59000 PE", name: "Bank Nifty · weekly option", sector: "F&O · Index",
+        price: 168.40, change: 6.20,
+        thesis: "Portfolio hedge against a Bank Nifty mean reversion. Put OI at 59,000 is the line in the sand.",
+        metrics: [["Spot", "₹59,420"], ["OI chg", "+11%"], ["IV", "17.1%"], ["Delta", "-0.34"]],
+        levels: { entry: "₹158–172", target: "₹250", stop: "₹124", rr: "1 : 1.8" },
+        risk: "A strong expiry squeeze can keep the index pinned above 59,500."
+      }
+    ];
+
+    const strategies = [
+      {
+        id: "bull-call", featured: true, kicker: "NIFTY · WEEKLY", name: "Bull call spread",
+        desc: "A defined-risk way to play a grind higher. Buy the 26,200 call, sell the 26,400 call, cap the debit and let the index do the work.",
+        legs: [["buy", "Buy 26,200 CE"], ["sell", "Sell 26,400 CE"]],
+        stats: [["Debit", "₹92"], ["Max profit", "₹108"], ["Max loss", "₹92"], ["POP", "61%"]],
+        payoff: [-92, -92, -92, -60, -20, 18, 55, 92, 108, 108, 108],
+        watch: "Nifty holds above 26,100 into the close and IV stays under 15. Exit on a close below 26,080 — do not average the debit.",
+        note: "Best above 26,180 · exit on a close below 26,080"
+      },
+      {
+        id: "iron-condor", kicker: "BANKNIFTY · WEEKLY", name: "Iron condor",
+        desc: "Range thesis, four legs, capped risk. Collect premium while Bank Nifty stays between 59,000 and 60,200.",
+        legs: [["sell", "Sell 59,000 PE"], ["buy", "Buy 58,600 PE"], ["sell", "Sell 60,200 CE"], ["buy", "Buy 60,600 CE"]],
+        stats: [["Credit", "₹210"], ["Max profit", "₹210"], ["Max loss", "₹190"], ["POP", "72%"]],
+        payoff: [-190, -190, -70, 40, 140, 210, 210, 210, 120, 20, -190],
+        note: "Avoid if Bank Nifty opens outside 59,100–60,100"
+      },
+      {
+        id: "bear-put", kicker: "NIFTY · WEEKLY", name: "Bear put spread",
+        desc: "A hedge for a failed breakout. Buy the 26,000 put and sell the 25,800 put to cut the cost of insurance.",
+        legs: [["buy", "Buy 26,000 PE"], ["sell", "Sell 25,800 PE"]],
+        stats: [["Debit", "₹74"], ["Max profit", "₹126"], ["Max loss", "₹74"], ["POP", "44%"]],
+        payoff: [126, 126, 100, 66, 32, 0, -30, -52, -74, -74, -74],
+        note: "Hedge only · not a standalone short thesis"
+      },
+      {
+        id: "long-strangle", kicker: "NIFTY · EXPIRY", name: "Long strangle",
+        desc: "Pay for movement, not direction. Buy the 26,000 put and 26,300 call when IV is low and an event is close.",
+        legs: [["buy", "Buy 26,000 PE"], ["buy", "Buy 26,300 CE"]],
+        stats: [["Debit", "₹112"], ["Max loss", "₹112"], ["Breakeven", "25,888 / 26,412"], ["POP", "38%"]],
+        payoff: [188, 118, 48, -12, -72, -112, -72, -12, 48, 108, 168],
+        note: "Needs a 1.2%+ move · avoid if IV is already rich"
+      }
+    ];
+
+    const screeners = [
+      {
+        id: "momentum", icon: "↗", title: "Momentum Sniper",
+        desc: "Price above the 20DMA, RSI in the sweet spot, volume confirming the move.",
+        tags: ["RSI 55–70", "Vol > 1.8×", "Above 20DMA"], count: 37,
+        results: [
+          ["BEL", "Bharat Electronics", 412.60, 2.8, 92, "RSI 64"],
+          ["HAL", "Hindustan Aeronautics", 4826.40, 1.4, 89, "RSI 62"],
+          ["TRENT", "Trent", 5740.50, 1.1, 87, "RSI 59"],
+          ["DIXON", "Dixon Technologies", 15240.00, 3.2, 85, "RSI 66"],
+          ["PERSISTENT", "Persistent Systems", 6120.00, 1.9, 83, "RSI 61"]
+        ]
+      },
+      {
+        id: "quality", icon: "◆", title: "Quality Compounders",
+        desc: "High return on equity, low leverage and steady sales growth. The sleep-at-night shelf.",
+        tags: ["ROE > 18%", "D/E < 0.5", "Sales +12%"], count: 24,
+        results: [
+          ["ICICIBANK", "ICICI Bank", 1368.20, 0.7, 94, "ROE 17.9%"],
+          ["TITAN", "Titan Company", 3890.00, 0.4, 91, "ROE 32.0%"],
+          ["ASIANPAINT", "Asian Paints", 2480.00, -0.3, 88, "ROE 26.0%"],
+          ["TCS", "Tata Consultancy", 3292.00, 0.5, 86, "ROE 48.0%"],
+          ["HUL", "Hindustan Unilever", 2380.00, -0.2, 84, "ROE 20.0%"]
+        ]
+      },
+      {
+        id: "breakout", icon: "⌁", title: "Breakout Radar",
+        desc: "Names pressing 52-week highs or clearing multi-month ranges with a volume kick.",
+        tags: ["52W high", "Vol > 2×", "Range break"], count: 18,
+        results: [
+          ["TATAPOWER", "Tata Power", 438.60, 2.0, 93, "52W high"],
+          ["UNOMINDA", "Uno Minda", 1186.30, 1.6, 90, "Vol 2.1×"],
+          ["CUMMINSIND", "Cummins India", 3720.00, 1.2, 87, "52W high"],
+          ["POLYCAB", "Polycab India", 6840.00, 2.4, 85, "Vol 1.8×"],
+          ["JSWENERGY", "JSW Energy", 612.00, 1.8, 82, "Range break"]
+        ]
+      },
+      {
+        id: "meanrev", icon: "↺", title: "Mean Reversion",
+        desc: "Oversold quality above the 200DMA. A bounce candidate, not a falling-knife invitation.",
+        tags: ["RSI < 35", "Above 200DMA", "Quality"], count: 12,
+        results: [
+          ["HUL", "Hindustan Unilever", 2380.00, -0.2, 88, "RSI 31"],
+          ["ASIANPAINT", "Asian Paints", 2480.00, -0.3, 86, "RSI 34"],
+          ["NESTLEIND", "Nestle India", 2280.00, -0.5, 83, "RSI 33"],
+          ["DRREDDY", "Dr Reddy's Labs", 1240.00, -0.8, 81, "RSI 35"],
+          ["WIPRO", "Wipro", 246.00, -0.4, 78, "RSI 36"]
+        ]
+      },
+      {
+        id: "oi", icon: "◎", title: "F&O OI Shift",
+        desc: "Fresh long buildup in futures and a meaningful change in open interest.",
+        tags: ["Long buildup", "OI +10%", "Price +"], count: 21,
+        results: [
+          ["RELIANCE", "Reliance Industries", 1494.20, 0.9, 92, "OI +18%"],
+          ["HDFCBANK", "HDFC Bank", 1784.60, 0.7, 89, "OI +12%"],
+          ["TATAMOTORS", "Tata Motors", 1028.45, 1.8, 87, "OI +24%"],
+          ["SBIN", "State Bank of India", 846.30, -0.3, 83, "OI +9%"],
+          ["INFY", "Infosys", 1642.10, 0.5, 80, "OI +7%"]
+        ]
+      },
+      {
+        id: "delivery", icon: "▰", title: "Delivery Spike",
+        desc: "Delivery percentage running well above its own average. Real buying, not just intraday noise.",
+        tags: ["Dlv > 2×", "Cash market", "Accumulation"], count: 16,
+        results: [
+          ["BEL", "Bharat Electronics", 412.60, 2.8, 91, "Dlv 2.4×"],
+          ["HAL", "Hindustan Aeronautics", 4826.40, 1.4, 89, "Dlv 2.1×"],
+          ["TRENT", "Trent", 5740.50, 1.1, 86, "Dlv 1.9×"],
+          ["POLYCAB", "Polycab India", 6840.00, 2.4, 84, "Dlv 1.7×"],
+          ["CUMMINSIND", "Cummins India", 3720.00, 1.2, 81, "Dlv 1.6×"]
+        ]
+      }
+    ];
+
+    let newsItems = [
+      {
+        id: "rbi", category: "macro", categoryLabel: "Macro", time: "2m", source: "Demo wire",
+        impact: "high", title: "RBI holds repo rate, signals a data-dependent path",
+        summary: "Rate-sensitive banks, autos and real estate could see sharp two-way moves at the open. The market will parse the commentary for the first cut.",
+        symbols: ["BANKNIFTY", "HDFCBANK", "M&M"]
+      },
+      {
+        id: "fii", category: "flows", categoryLabel: "Flows", time: "7m", source: "Demo wire",
+        impact: "medium", title: "FIIs turn net buyers after six sessions; DIIs add ₹2,840 crore",
+        summary: "A positive flow print supports the index, but expiry-week positioning can distort the signal.",
+        symbols: ["NIFTY", "HDFCBANK", "ICICIBANK"]
+      },
+      {
+        id: "crude", category: "global", categoryLabel: "Global", time: "12m", source: "Demo wire",
+        impact: "high", title: "Crude spikes 3% on supply headlines; OMCs and paints in focus",
+        summary: "A sustained crude move is a margin risk for oil marketing companies and a cost headwind for paint makers.",
+        symbols: ["BPCL", "IOC", "ASIANPAINT"]
+      },
+      {
+        id: "it", category: "earnings", categoryLabel: "Earnings", time: "18m", source: "Demo wire",
+        impact: "medium", title: "Nifty IT extends rally as US tech yields cool",
+        summary: "Infosys and TCS lead the sector. Deal-win commentary is doing more work than the macro print.",
+        symbols: ["INFY", "TCS", "WIPRO"]
+      },
+      {
+        id: "sebi", category: "regulation", categoryLabel: "Regulation", time: "26m", source: "Demo wire",
+        impact: "medium", title: "SEBI tightens index-derivatives expiry norms",
+        summary: "F&O volumes may cool as position limits and expiry mechanics change. Option sellers need to re-check margin assumptions.",
+        symbols: ["NIFTY", "BANKNIFTY", "F&O"]
+      },
+      {
+        id: "hal", category: "earnings", categoryLabel: "Earnings", time: "34m", source: "Demo wire",
+        impact: "high", title: "HAL bags a ₹12,400 crore defence order",
+        summary: "The order improves revenue visibility, but execution and delivery timelines will decide how much of it hits the P&L.",
+        symbols: ["HAL", "BEL", "BDL"]
+      },
+      {
+        id: "fed", category: "global", categoryLabel: "Global", time: "41m", source: "Demo wire",
+        impact: "low", title: "US Fed minutes signal patience; dollar index slips",
+        summary: "A softer dollar is a modest tailwind for emerging-market flows and metals, but the reaction may fade.",
+        symbols: ["NIFTY", "TATASTEEL", "HINDALCO"]
+      },
+      {
+        id: "q3", category: "earnings", categoryLabel: "Earnings", time: "52m", source: "Demo wire",
+        impact: "medium", title: "Q3 preview: banks set for strong NIMs, IT deal wins in focus",
+        summary: "Consensus is optimistic. The risk is in guidance, not the headline number.",
+        symbols: ["HDFCBANK", "ICICIBANK", "TCS"]
+      }
+    ];
+
+    const tickerSeed = [
+      ["NIFTY 50", "nifty", 26148.30, 0.62],
+      ["BANK NIFTY", "bank", 59420.15, 0.84],
+      ["INDIA VIX", "vix", 13.42, -2.10],
+      ["RELIANCE", "reliance-intra", 1494.20, 0.92],
+      ["HDFCBANK", "hdfcbank-intra", 1784.60, 0.66],
+      ["TCS", "tcs", 3292.00, 0.54],
+      ["INFY", "infy-intra", 1642.10, 0.54],
+      ["ICICIBANK", "icici", 1368.20, 0.74],
+      ["SBIN", "sbin-intra", 846.30, -0.28],
+      ["TATAMOTORS", "tatamotors-intra", 1028.45, 1.85],
+      ["HAL", "hal", 4826.40, 1.38],
+      ["TRENT", "trent", 5740.50, 1.12]
+    ];
+
+    const allPicks = [...longterm, ...intraday, ...fnoStocks, ...fnoNifty];
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const fmt = (value) => `₹${Number(value).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const fmtPct = (value) => `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(2)}%`;
+    const fmtSigned = (value) => `${value >= 0 ? "+" : "−"}${fmt(Math.abs(value))}`;
+    const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+
+    const state = {
+      tab: "longterm",
+      fno: "stocks",
+      newsFilter: "all",
+      newsIndex: 0,
+      live: false,
+      prices: {},
+      changes: {},
+      watch: new Set(),
+      portfolio: null,
+      trade: null,
+      activePick: null
+    };
+
+    allPicks.forEach((pick) => {
+      state.prices[pick.id] = pick.price;
+      state.changes[pick.id] = pick.change;
+    });
+
+    try {
+      const savedWatch = JSON.parse(localStorage.getItem("gainz.watch.v1") || "[]");
+      if (Array.isArray(savedWatch)) state.watch = new Set(savedWatch);
+    } catch (error) { /* localStorage is optional */ }
+
+    /* ------------------------------------------------------------------ */
+    /* Picks                                                              */
+    /* ------------------------------------------------------------------ */
+    function currentPicks() {
+      if (state.tab === "intraday") return intraday;
+      if (state.tab === "fno") return state.fno === "nifty" ? fnoNifty : fnoStocks;
+      return longterm;
+    }
+
+    function findPick(id) {
+      return allPicks.find((pick) => pick.id === id);
+    }
+
+    function hashString(value) {
+      let hash = 0;
+      for (let index = 0; index < value.length; index += 1) {
+        hash = ((hash << 5) - hash + value.charCodeAt(index)) | 0;
+      }
+      return Math.abs(hash);
+    }
+
+    function sparkFor(pick) {
+      const seed = hashString(pick.id);
+      const direction = pick.change >= 0 ? 0.7 : -0.7;
+      let value = 50;
+      return Array.from({ length: 28 }, (_, index) => {
+        value += Math.sin(seed + index * 1.73) * 2.2 + direction;
+        return value;
+      });
+    }
+
+    function sparkline(pick) {
+      const points = sparkFor(pick);
+      const width = 220;
+      const height = 58;
+      const min = Math.min(...points);
+      const max = Math.max(...points);
+      const range = max - min || 1;
+      const path = points.map((value, index) => {
+        const x = (index / (points.length - 1)) * width;
+        const y = height - ((value - min) / range) * (height - 8) - 4;
+        return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      const color = pick.change >= 0 ? "#5cf2c5" : "#ff5f7a";
+      return `<svg class="pick-spark" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">
+        <path d="${path} L${width},${height} L0,${height} Z" fill="${color}" opacity=".06"/>
+        <path d="${path}" fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+      </svg>`;
+    }
+
+    function renderPicks() {
+      const grid = $("#picksGrid");
+      const picks = currentPicks();
+      grid.innerHTML = picks.map((pick, index) => {
+        const price = state.prices[pick.id] ?? pick.price;
+        const change = state.changes[pick.id] ?? pick.change;
+        const direction = change >= 0 ? "up" : "down";
+        const arrow = change >= 0 ? "▲" : "▼";
+        const watched = state.watch.has(pick.id);
+        const metrics = pick.metrics.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("");
+        return `<article class="pick-card${index === 0 ? " featured" : ""}" data-pick-card="${pick.id}">
+          <div class="pick-top">
+            <span class="rank">0${index + 1}</span>
+            <span class="pick-tag">${pick.sector}</span>
+            <button class="watch${watched ? " on" : ""}" type="button" data-watch="${pick.id}" aria-label="${watched ? "Remove" : "Add"} ${pick.symbol} ${watched ? "from" : "to"} watchlist" aria-pressed="${watched}">${watched ? "★" : "☆"}</button>
+          </div>
+          <div class="pick-name">
+            <h3>${pick.symbol}</h3>
+            <p>${pick.name}</p>
+          </div>
+          <div class="pick-price-row">
+            <span class="pick-price" data-live-price="${pick.id}">${fmt(price)}</span>
+            <span class="pick-change ${direction}" data-live-change="${pick.id}">${arrow} ${fmtPct(change)}</span>
+          </div>
+          ${sparkline(pick)}
+          <p class="pick-thesis">${pick.thesis}</p>
+          <dl class="pick-metrics">${metrics}</dl>
+          <div class="pick-actions">
+            <button class="btn btn-primary btn-small" type="button" data-buy="${pick.id}">Paper buy</button>
+            <button class="btn btn-ghost btn-small" type="button" data-detail="${pick.id}">Setup <span class="arrow">↗</span></button>
+          </div>
+        </article>`;
+      }).join("");
+      $("#fnoSwitch").hidden = state.tab !== "fno";
+    }
+
+    function updatePicks() {
+      $$("[data-live-price]").forEach((element) => {
+        const id = element.dataset.livePrice;
+        element.textContent = fmt(state.prices[id] ?? 0);
+      });
+      $$("[data-live-change]").forEach((element) => {
+        const id = element.dataset.liveChange;
+        const change = state.changes[id] ?? 0;
+        element.className = `pick-change ${change >= 0 ? "up" : "down"}`;
+        element.textContent = `${change >= 0 ? "▲" : "▼"} ${fmtPct(change)}`;
+      });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Ticker + indices                                                   */
+    /* ------------------------------------------------------------------ */
+    function renderTicker() {
+      const group = tickerSeed.map(([label, id, price, change]) => {
+        state.prices[id] = state.prices[id] ?? price;
+        state.changes[id] = state.changes[id] ?? change;
+        return `<span class="ticker-item"><span class="sep">◆</span><b>${label}</b><span data-ticker-price="${id}">${fmt(price)}</span><span class="${change >= 0 ? "up" : "down"}" data-ticker-change="${id}">${change >= 0 ? "▲" : "▼"} ${Math.abs(change).toFixed(2)}%</span></span>`;
+      }).join("");
+      $("#tickerTrack").innerHTML = `<div class="ticker-group">${group}</div><div class="ticker-group" aria-hidden="true">${group}</div>`;
+    }
+
+    function updateTicker() {
+      $$("[data-ticker-price]").forEach((element) => {
+        element.textContent = fmt(state.prices[element.dataset.tickerPrice] ?? 0);
+      });
+      $$("[data-ticker-change]").forEach((element) => {
+        const change = state.changes[element.dataset.tickerChange] ?? 0;
+        element.className = change >= 0 ? "up" : "down";
+        element.textContent = `${change >= 0 ? "▲" : "▼"} ${Math.abs(change).toFixed(2)}%`;
+      });
+    }
+
+    function updateIndices() {
+      $$("[data-index-price]").forEach((element) => {
+        const key = element.dataset.indexPrice;
+        element.textContent = key === "vix"
+          ? Number(state.prices.vix).toFixed(2)
+          : Number(state.prices[key]).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      });
+      $$("[data-index-change]").forEach((element) => {
+        const key = element.dataset.indexChange;
+        const change = state.changes[key] ?? 0;
+        element.className = `fc-change ${change >= 0 ? "up" : "down"}`;
+        element.textContent = `${change >= 0 ? "▲" : "▼"} ${Math.abs(change).toFixed(2)}%${key === "vix" ? " · cooling" : ""}`;
+      });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Playbook                                                           */
+    /* ------------------------------------------------------------------ */
+    function payoffSvg(points, id) {
+      const width = 620;
+      const height = 150;
+      const min = Math.min(...points);
+      const max = Math.max(...points);
+      const range = max - min || 1;
+      const path = points.map((value, index) => {
+        const x = (index / (points.length - 1)) * width;
+        const y = height - ((value - min) / range) * (height - 18) - 9;
+        return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      const zeroY = height - ((0 - min) / range) * (height - 18) - 9;
+      return `<svg class="payoff" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="payoff-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b49cff" stop-opacity=".26"/><stop offset="1" stop-color="#b49cff" stop-opacity="0"/></linearGradient></defs>
+        <line x1="0" y1="${zeroY.toFixed(1)}" x2="${width}" y2="${zeroY.toFixed(1)}" stroke="rgba(244,242,233,.15)" stroke-dasharray="4 5"/>
+        <path d="${path} L${width},${height} L0,${height} Z" fill="url(#payoff-${id})"/>
+        <path d="${path}" fill="none" stroke="#b49cff" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>`;
+    }
+
+    function renderPlaybook() {
+      $("#playbookGrid").innerHTML = strategies.map((strategy) => {
+        const legs = strategy.legs.map(([side, text]) => `<span class="strat-leg ${side}">${text}</span>`).join("");
+        const stats = strategy.stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("");
+        return `<article class="strategy-card${strategy.featured ? " hero-strategy" : ""}">
+          <div class="strat-kicker">${strategy.kicker}</div>
+          <h3>${strategy.name}</h3>
+          <p>${strategy.desc}</p>
+          <div class="strat-legs">${legs}</div>
+          ${strategy.watch ? `<div class="strat-watch"><span>Desk check</span><p>${strategy.watch}</p></div>` : ""}
+          ${payoffSvg(strategy.payoff, strategy.id)}
+          <dl class="strat-stats">${stats}</dl>
+          <div class="strat-foot">
+            <span class="tiny-note">${strategy.note}</span>
+            <button class="btn btn-ghost btn-small" type="button" data-open-live>Risk check <span class="arrow">↗</span></button>
+          </div>
+        </article>`;
+      }).join("");
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Screeners                                                          */
+    /* ------------------------------------------------------------------ */
+    function renderScreeners() {
+      $("#screenerGrid").innerHTML = screeners.map((screener, index) => `
+        <article class="screener-card" data-index="0${index + 1}">
+          <div class="screener-icon" aria-hidden="true">${screener.icon}</div>
+          <h3>${screener.title}</h3>
+          <p>${screener.desc}</p>
+          <div class="screener-tags">${screener.tags.map((tag) => `<span>${tag}</span>`).join("")}</div>
+          <div class="screener-foot">
+            <span class="screener-count"><b>${screener.count}</b> sample matches</span>
+            <button class="run-screen" type="button" data-open-screener="${screener.id}">Run screen <span>↗</span></button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function openScreener(id) {
+      const screener = screeners.find((item) => item.id === id);
+      if (!screener) return;
+      const rows = screener.results.map(([symbol, name, price, change, score, signal]) => `
+        <tr>
+          <td><b>${symbol}</b><br><span style="color:var(--muted-2);font-family:var(--sans);font-size:9px">${name}</span></td>
+          <td>${fmt(price)}</td>
+          <td class="${change >= 0 ? "up" : "down"}">${change >= 0 ? "▲" : "▼"} ${Math.abs(change).toFixed(2)}%</td>
+          <td>${score}/100</td>
+          <td>${signal}</td>
+        </tr>
+      `).join("");
+      openModal(
+        screener.title,
+        `${screener.count} sample matches · five shown`,
+        `<p class="detail-copy" style="margin-top:0">${screener.desc} This is a demo output built on illustrative data, not a live screen.</p>
+         <div class="table-wrap"><table>
+           <thead><tr><th>Name</th><th>Price</th><th>Change</th><th>Score</th><th>Signal</th></tr></thead>
+           <tbody>${rows}</tbody>
+         </table></div>
+         <div class="risk-box" style="margin-top:18px">Screeners surface candidates, not buy calls. Check liquidity, position size and your own risk tolerance before acting.</div>
+         <div class="modal-actions"><button class="btn btn-primary" type="button" data-nav="longterm.html" data-close-modal>Back to today's picks</button><button class="btn btn-ghost" type="button" data-close-modal>Close</button></div>`
+      );
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* News                                                               */
+    /* ------------------------------------------------------------------ */
+    const newsFilters = [
+      ["all", "All"], ["macro", "Macro"], ["earnings", "Earnings"],
+      ["flows", "Flows"], ["global", "Global"], ["regulation", "Regulation"]
+    ];
+
+    function filteredNews() {
+      return state.newsFilter === "all"
+        ? newsItems
+        : newsItems.filter((item) => item.category === state.newsFilter);
+    }
+
+    function renderNewsFilters() {
+      $("#newsFilters").innerHTML = newsFilters.map(([id, label]) => `
+        <button class="filter-chip${state.newsFilter === id ? " active" : ""}" type="button" data-news-filter="${id}" aria-pressed="${state.newsFilter === id}">${label}</button>
+      `).join("");
+    }
+
+    function renderNews() {
+      const list = filteredNews();
+      if (!list.length) {
+        $("#newsLead").innerHTML = `<div class="news-live"><i></i>DEMO WIRE</div><h3>No stories in this lane yet.</h3><p class="lead-summary">Try another filter. The demo desk is intentionally small.</p>`;
+        $("#newsList").innerHTML = "";
+        return;
+      }
+      const lead = list[state.newsIndex % list.length];
+      const rest = list.filter((item) => item.id !== lead.id);
+      $("#newsLead").innerHTML = `
+        <div class="news-live"><i></i>${state.live ? "LIVE WIRE" : "DEMO WIRE"} · ${escape(lead.time)} AGO</div>
+        <h3>${escape(lead.title)}</h3>
+        <p class="lead-summary">${escape(lead.summary)}</p>
+        <div class="lead-watch"><span>What to watch</span><p>${escape(lead.symbols.join(" · "))} · first 15 minutes of trade</p></div>
+        <div class="lead-foot">
+          <span class="impact ${lead.impact}">${lead.impact} impact</span>
+          <span class="news-source">${escape(lead.source)} · ${state.live ? "live headline" : "illustrative"}</span>
+          <button class="btn btn-ghost btn-small" type="button" data-news-id="${escape(lead.id)}">Read the desk note <span class="arrow">↗</span></button>
+        </div>`;
+      $("#newsList").innerHTML = rest.map((item) => `
+        <button class="news-item" type="button" data-news-id="${escape(item.id)}">
+          <span class="news-time">${escape(item.time)}<br>ago</span>
+          <span class="news-copy"><span class="news-headline">${escape(item.title)}</span><span class="news-meta">${escape(item.symbols.join(" · "))}</span></span>
+          <span class="news-tag">${escape(item.categoryLabel)}<br><span class="impact ${item.impact}" style="padding:3px 5px">${item.impact}</span></span>
+        </button>
+      `).join("");
+      $("#newsFlash").textContent = `${lead.title} · ${lead.time} ago · ${lead.symbols.join(" / ")}`;
+    }
+
+    function openNews(id) {
+      const item = newsItems.find((story) => story.id === id);
+      if (!item) return;
+      openModal(
+        item.title,
+        `${item.categoryLabel} · ${item.time} ago · ${item.source}`,
+        `<div class="detail-price"><strong>${escape(item.impact.toUpperCase())} IMPACT</strong><span class="impact ${item.impact}">${item.impact}</span></div>
+         <p class="detail-copy">${escape(item.summary)}</p>
+         <div class="strat-legs">${item.symbols.map((symbol) => `<span class="strat-leg">${escape(symbol)}</span>`).join("")}</div>
+         <div class="risk-box" style="margin-top:20px">${state.live ? "This headline is pulled from a live RSS wire. Verify it with the original source before acting." : "This is an illustrative headline for the GAINZ demo, not a live news feed."} Price reactions depend on positioning, expectations and the broader market — not the headline alone.</div>
+         <div class="modal-actions"><button class="btn btn-primary" type="button" data-nav="longterm.html" data-close-modal>See related picks</button><button class="btn btn-ghost" type="button" data-close-modal>Close</button></div>`
+      );
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Paper portfolio                                                    */
+    /* ------------------------------------------------------------------ */
+    const DEFAULT_PORTFOLIO = {
+      cash: 939662,
+      holdings: [
+        { id: "reliance-intra", symbol: "RELIANCE", name: "Reliance Industries", qty: 10, avg: 1450.20 },
+        { id: "hdfcbank-intra", symbol: "HDFCBANK", name: "HDFC Bank", qty: 15, avg: 1728.40 },
+        { id: "tatapower", symbol: "TATAPOWER", name: "Tata Power", qty: 50, avg: 398.20 }
+      ],
+      history: [996200, 996800, 997100, 996700, 997400, 997900, 997600, 998200, 998000, 998600, 998300, 998900, 998700, 999200, 999000, 999500, 999300, 999700, 999500, 999800, 999600, 999900, 999700, 999950, 999800, 1000000, 999850, 1000000, 999900, 1000000]
+    };
+
+    function cloneDefaultPortfolio() {
+      return JSON.parse(JSON.stringify(DEFAULT_PORTFOLIO));
+    }
+
+    function loadPortfolio() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("gainz.paper.v2") || "null");
+        if (saved && Number.isFinite(saved.cash) && Array.isArray(saved.holdings) && Array.isArray(saved.history)) {
+          return saved;
+        }
+      } catch (error) { /* fall through to the demo portfolio */ }
+      return cloneDefaultPortfolio();
+    }
+
+    function savePortfolio() {
+      try { localStorage.setItem("gainz.paper.v2", JSON.stringify(state.portfolio)); } catch (error) { /* storage is optional */ }
+    }
+
+    function holdingPrice(id) {
+      return state.prices[id] ?? findPick(id)?.price ?? 0;
+    }
+
+    function portfolioMetrics() {
+      const invested = state.portfolio.holdings.reduce((sum, holding) => sum + holding.qty * holding.avg, 0);
+      const marketValue = state.portfolio.holdings.reduce((sum, holding) => sum + holding.qty * holdingPrice(holding.id), 0);
+      return {
+        invested,
+        marketValue,
+        total: state.portfolio.cash + marketValue,
+        pnl: marketValue - invested,
+        pnlPct: invested ? ((marketValue - invested) / invested) * 100 : 0
+      };
+    }
+
+    function chartPath(history, width = 600, height = 180) {
+      const min = Math.min(...history);
+      const max = Math.max(...history);
+      const range = max - min || 1;
+      return history.map((value, index) => {
+        const x = history.length === 1 ? width : (index / (history.length - 1)) * width;
+        const y = height - ((value - min) / range) * (height - 28) - 14;
+        return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+    }
+
+    function renderPortfolio() {
+      const metrics = portfolioMetrics();
+      $("#portfolioValue").textContent = fmt(metrics.total);
+      $("#portfolioPnl").innerHTML = `<span class="${metrics.pnl >= 0 ? "up" : "down"}">${metrics.pnl >= 0 ? "▲" : "▼"} ${fmtSigned(metrics.pnl)}</span><span class="mono">${metrics.pnlPct >= 0 ? "+" : ""}${metrics.pnlPct.toFixed(2)}% · TOTAL P&amp;L</span>`;
+      $("#cashValue").textContent = fmt(state.portfolio.cash);
+      $("#investedValue").textContent = fmt(metrics.invested);
+      $("#totalPnl").textContent = fmtSigned(metrics.pnl);
+      $("#totalPnl").className = metrics.pnl >= 0 ? "up" : "down";
+      $("#holdingCount").textContent = `${state.portfolio.holdings.length} virtual position${state.portfolio.holdings.length === 1 ? "" : "s"}`;
+
+      $("#holdingsList").innerHTML = state.portfolio.holdings.length
+        ? state.portfolio.holdings.map((holding) => {
+            const value = holding.qty * holdingPrice(holding.id);
+            const pnl = value - holding.qty * holding.avg;
+            return `<div class="holding">
+              <div><div class="h-symbol">${holding.symbol}</div><div class="h-name">${holding.name}</div></div>
+              <div class="h-qty">${holding.qty} × ${fmt(holding.avg)}</div>
+              <div class="h-pnl ${pnl >= 0 ? "up" : "down"}">${pnl >= 0 ? "+" : "−"}${fmt(Math.abs(pnl))}</div>
+              <button class="h-sell" type="button" data-sell="${holding.id}">SELL</button>
+            </div>`;
+          }).join("")
+        : `<div class="holdings-empty">No open positions. Pick a setup and place your first paper trade.</div>`;
+
+      const history = state.portfolio.history.length ? state.portfolio.history : [metrics.total];
+      const line = chartPath(history);
+      const last = history.length - 1;
+      const min = Math.min(...history);
+      const max = Math.max(...history);
+      const range = max - min || 1;
+      const lastY = 180 - ((history[last] - min) / range) * 152 - 14;
+      $("#chartLine").setAttribute("d", line);
+      $("#chartArea").setAttribute("d", `${line} L600,180 L0,180 Z`);
+      $("#chartDot").setAttribute("cx", "600");
+      $("#chartDot").setAttribute("cy", lastY.toFixed(1));
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Trade drawer                                                       */
+    /* ------------------------------------------------------------------ */
+    function openTrade(id, side = "buy") {
+      const pick = findPick(id);
+      if (!pick) return;
+      const holding = state.portfolio.holdings.find((item) => item.id === id);
+      state.trade = { id, side, qty: side === "sell" ? Math.min(holding?.qty || 1, 1) : 1 };
+      renderTrade();
+      $("#overlay").classList.add("open");
+      $("#tradeDrawer").classList.add("open");
+      $("#tradeDrawer").setAttribute("aria-hidden", "false");
+      document.body.classList.add("locked");
+    }
+
+    function closeTrade() {
+      $("#tradeDrawer").classList.remove("open");
+      $("#tradeDrawer").setAttribute("aria-hidden", "true");
+      if (!$("#modal").classList.contains("open")) {
+        $("#overlay").classList.remove("open");
+        document.body.classList.remove("locked");
+      }
+    }
+
+    function renderTrade() {
+      if (!state.trade) return;
+      const pick = findPick(state.trade.id);
+      if (!pick) return;
+      const price = state.prices[pick.id] ?? pick.price;
+      const holding = state.portfolio.holdings.find((item) => item.id === pick.id);
+      const isOption = pick.sector.includes("F&O");
+      $("#tradeBody").innerHTML = `
+        <div class="trade-symbol">
+          <div class="ts-name">${pick.symbol}</div>
+          <div class="ts-sub">${pick.name} · ${isOption ? "options" : "cash"} · paper only</div>
+          <div class="ts-price" data-trade-price>${fmt(price)}</div>
+        </div>
+        <div class="side-toggle">
+          <button type="button" data-side="buy" class="${state.trade.side === "buy" ? "active" : ""}">Buy</button>
+          <button type="button" data-side="sell" class="${state.trade.side === "sell" ? "active" : ""}">Sell</button>
+        </div>
+        <div class="field">
+          <label for="tradeQty">Quantity <span>${isOption ? "units · 1 lot ≈ 75" : "shares"}</span></label>
+          <input id="tradeQty" type="number" min="1" step="1" value="${state.trade.qty}" inputmode="numeric" />
+        </div>
+        <div class="field">
+          <label for="orderType">Order type <span>simulated</span></label>
+          <select id="orderType"><option>Market</option><option>Limit</option></select>
+        </div>
+        <div class="order-summary">
+          <div><span>Price</span><b data-trade-price>${fmt(price)}</b></div>
+          <div><span>Available ${state.trade.side === "sell" ? "to sell" : "cash"}</span><b>${state.trade.side === "sell" ? `${holding?.qty || 0} units` : fmt(state.portfolio.cash)}</b></div>
+          <div><span>Estimated total</span><b id="orderTotal">${fmt(price)}</b></div>
+        </div>
+        <div class="drawer-foot">
+          <button class="btn ${state.trade.side === "sell" ? "btn-ghost" : "btn-primary"}" id="placeOrder" type="button">Place paper ${state.trade.side}</button>
+          <p class="fine">No order is sent to an exchange or broker. This is a local paper-trading simulation.</p>
+        </div>`;
+      $("#tradeQty")?.addEventListener("input", updateTradeSummary);
+      updateTradeSummary();
+    }
+
+    function updateTradeSummary() {
+      if (!state.trade) return;
+      const pick = findPick(state.trade.id);
+      const input = $("#tradeQty");
+      if (!pick || !input) return;
+      const qty = Math.max(0, Math.floor(Number(input.value) || 0));
+      const price = state.prices[pick.id] ?? pick.price;
+      const total = qty * price;
+      const totalNode = $("#orderTotal");
+      if (totalNode) totalNode.textContent = fmt(total);
+      const button = $("#placeOrder");
+      if (button) button.textContent = `Place paper ${state.trade.side} · ${fmt(total)}`;
+    }
+
+    function updateTradePrice() {
+      if (!state.trade || !$("#tradeDrawer").classList.contains("open")) return;
+      const price = state.prices[state.trade.id];
+      if (!price) return;
+      $$("[data-trade-price]").forEach((element) => { element.textContent = fmt(price); });
+      updateTradeSummary();
+    }
+
+    function placeOrder() {
+      if (!state.trade) return;
+      const pick = findPick(state.trade.id);
+      const input = $("#tradeQty");
+      const qty = Math.max(0, Math.floor(Number(input?.value) || 0));
+      if (!pick || qty < 1) { showToast("Enter a quantity of at least 1."); return; }
+      const price = state.prices[pick.id] ?? pick.price;
+      const total = qty * price;
+      const holding = state.portfolio.holdings.find((item) => item.id === pick.id);
+      if (state.trade.side === "buy") {
+        if (total > state.portfolio.cash) { showToast("Not enough virtual cash. Try a smaller quantity."); return; }
+        state.portfolio.cash -= total;
+        if (holding) {
+          const nextQty = holding.qty + qty;
+          holding.avg = ((holding.qty * holding.avg) + total) / nextQty;
+          holding.qty = nextQty;
+        } else {
+          state.portfolio.holdings.push({ id: pick.id, symbol: pick.symbol, name: pick.name, qty, avg: price });
+        }
+        showToast(`<b>Paper buy filled.</b> ${qty} × ${pick.symbol} at ${fmt(price)}.`);
+      } else {
+        if (!holding || holding.qty < qty) { showToast("You do not hold enough units to sell."); return; }
+        state.portfolio.cash += total;
+        holding.qty -= qty;
+        if (holding.qty === 0) state.portfolio.holdings = state.portfolio.holdings.filter((item) => item.id !== pick.id);
+        showToast(`<b>Paper sell filled.</b> ${qty} × ${pick.symbol} at ${fmt(price)}.`);
+      }
+      state.portfolio.history.push(portfolioMetrics().total);
+      if (state.portfolio.history.length > 60) state.portfolio.history.shift();
+      savePortfolio();
+      renderPortfolio();
+      closeTrade();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Modals + toasts                                                    */
+    /* ------------------------------------------------------------------ */
+    function openModal(title, subtitle, html) {
+      $("#modalTitle").textContent = title;
+      $("#modalSub").textContent = subtitle;
+      $("#modalBody").innerHTML = html;
+      $("#modal").classList.add("open");
+      $("#modal").setAttribute("aria-hidden", "false");
+      $("#overlay").classList.add("open");
+      document.body.classList.add("locked");
+      $("#closeModal").focus({ preventScroll: true });
+    }
+
+    function closeModal() {
+      $("#modal").classList.remove("open");
+      $("#modal").setAttribute("aria-hidden", "true");
+      if (!$("#tradeDrawer").classList.contains("open")) {
+        $("#overlay").classList.remove("open");
+        document.body.classList.remove("locked");
+      }
+    }
+
+    function openPick(id) {
+      const pick = findPick(id);
+      if (!pick) return;
+      state.activePick = id;
+      const price = state.prices[id] ?? pick.price;
+      const change = state.changes[id] ?? pick.change;
+      openModal(
+        pick.symbol,
+        `${pick.name} · ${pick.sector}`,
+        `<div class="detail-price"><strong>${fmt(price)}</strong><span class="${change >= 0 ? "up" : "down"}">${change >= 0 ? "▲" : "▼"} ${Math.abs(change).toFixed(2)}%</span></div>
+         ${sparkline(pick)}
+         <p class="detail-copy">${pick.thesis}</p>
+         <div class="detail-grid">
+           <div><dt>Entry</dt><dd>${pick.levels.entry}</dd></div>
+           <div><dt>Target</dt><dd class="up">${pick.levels.target}</dd></div>
+           <div><dt>Stop</dt><dd class="down">${pick.levels.stop}</dd></div>
+           <div><dt>Risk : reward</dt><dd>${pick.levels.rr}</dd></div>
+         </div>
+         <div class="detail-copy">
+           <h4>Model metrics</h4>
+           <div class="detail-grid">${pick.metrics.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</div>
+           <h4 style="margin-top:20px">Risk note</h4>
+           <div class="risk-box">${pick.risk}</div>
+         </div>
+         <div class="modal-actions">
+           <button class="btn btn-primary" type="button" data-buy="${pick.id}">Paper buy</button>
+           <button class="btn btn-ghost" type="button" data-watch="${pick.id}">${state.watch.has(pick.id) ? "Remove from watchlist" : "Add to watchlist"}</button>
+         </div>`
+      );
+    }
+
+    function openLiveModal() {
+      openModal(
+        "Paper mode, by design.",
+        "No real orders. No real money.",
+        `<p class="detail-copy" style="margin-top:0">GAINZ is a front-end concept. It can simulate a quote feed, a paper portfolio and a trade ticket, but it cannot place an order on NSE or BSE.</p>
+         <div class="detail-copy">
+           <h4>What real trading would need</h4>
+           <p>A broker-authorised API such as Kite Connect, Upstox, Angel One SmartAPI, Dhan or Fyers; secure server-side authentication; order validation; risk checks; and the compliance work that comes with handling client money.</p>
+         </div>
+         <div class="risk-box">Do not use this demo to make a real-money decision. It is not personalised investment advice. Markets can gap through stops, options can expire worthless, and leverage cuts both ways.</div>
+         <div class="modal-actions">
+           <button class="btn btn-primary" type="button" data-nav="longterm.html" data-close-modal>Stay in paper mode</button>
+           <button class="btn btn-ghost" type="button" data-close-modal>Close</button>
+         </div>`
+      );
+    }
+
+    function showToast(html) {
+      const toast = document.createElement("div");
+      toast.className = "toast";
+      toast.innerHTML = html;
+      $("#toastHolder").appendChild(toast);
+      setTimeout(() => toast.remove(), 4200);
+    }
+
+    function toggleWatch(id) {
+      const added = !state.watch.has(id);
+      if (added) state.watch.add(id); else state.watch.delete(id);
+      try { localStorage.setItem("gainz.watch.v1", JSON.stringify([...state.watch])); } catch (error) { /* optional */ }
+      $$(`[data-watch="${id}"]`).forEach((button) => {
+        button.classList.toggle("on", added);
+        button.setAttribute("aria-pressed", String(added));
+        if (button.classList.contains("watch")) button.textContent = added ? "★" : "☆";
+        if (button.classList.contains("btn")) button.textContent = added ? "Remove from watchlist" : "Add to watchlist";
+      });
+      showToast(added ? `<b>Watchlist +1.</b> ${findPick(id)?.symbol || "Name"} is on your radar.` : `<b>Watchlist −1.</b> Removed from your radar.`);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Interactions                                                       */
+    /* ------------------------------------------------------------------ */
+    function scrollToTarget(selector) {
+      const target = document.querySelector(selector);
+      if (!target) return;
+      target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+    }
+
+    function selectTab(tab) {
+      state.tab = tab;
+      $$(".tab").forEach((button) => {
+        const active = button.dataset.tab === tab;
+        button.setAttribute("aria-selected", String(active));
+        button.tabIndex = active ? 0 : -1;
+      });
+      $("#fnoSwitch").hidden = tab !== "fno";
+      renderPicks();
+    }
+
+    function closeMobileMenu() {
+      $("#siteNav").classList.remove("mobile-open");
+      $("#menuBtn").setAttribute("aria-expanded", "false");
+    }
+
+    $("#menuBtn").addEventListener("click", () => {
+      const open = $("#siteNav").classList.toggle("mobile-open");
+      $("#menuBtn").setAttribute("aria-expanded", String(open));
+    });
+
+    $("#closeDrawer").addEventListener("click", closeTrade);
+    $("#closeModal").addEventListener("click", closeModal);
+    $("#overlay").addEventListener("click", () => { closeModal(); closeTrade(); });
+
+    $("#tradeBody").addEventListener("click", (event) => {
+      const sideButton = event.target.closest("[data-side]");
+      if (sideButton) {
+        if (!state.trade) return;
+        state.trade.side = sideButton.dataset.side;
+        state.trade.qty = 1;
+        renderTrade();
+        return;
+      }
+      if (event.target.closest("#placeOrder")) placeOrder();
+    });
+
+    document.addEventListener("click", (event) => {
+      const navButton = event.target.closest("[data-nav]");
+      if (navButton) {
+        window.location.href = navButton.dataset.nav;
+        return;
+      }
+
+      const scrollButton = event.target.closest("[data-scroll]");
+      if (scrollButton) {
+        event.preventDefault();
+        if (scrollButton.closest("#modal")) closeModal();
+        closeMobileMenu();
+        scrollToTarget(scrollButton.dataset.scroll);
+        return;
+      }
+
+      const closeButton = event.target.closest("[data-close-modal]");
+      if (closeButton) { closeModal(); return; }
+
+      const tabButton = event.target.closest("[data-tab]");
+      if (tabButton) { selectTab(tabButton.dataset.tab); return; }
+
+      const fnoButton = event.target.closest("[data-fno]");
+      if (fnoButton) {
+        state.fno = fnoButton.dataset.fno;
+        $$(".fno-switch button").forEach((button) => button.classList.toggle("active", button.dataset.fno === state.fno));
+        renderPicks();
+        return;
+      }
+
+      const buyButton = event.target.closest("[data-buy]");
+      if (buyButton) {
+        if (buyButton.closest("#modal")) closeModal();
+        openTrade(buyButton.dataset.buy, "buy");
+        return;
+      }
+
+      const detailButton = event.target.closest("[data-detail]");
+      if (detailButton) { openPick(detailButton.dataset.detail); return; }
+
+      const watchButton = event.target.closest("[data-watch]");
+      if (watchButton) { toggleWatch(watchButton.dataset.watch); return; }
+
+      const sellButton = event.target.closest("[data-sell]");
+      if (sellButton) { openTrade(sellButton.dataset.sell, "sell"); return; }
+
+      const resetButton = event.target.closest("[data-reset-portfolio]");
+      if (resetButton) {
+        if (confirm("Reset the virtual portfolio back to the demo positions?")) {
+          state.portfolio = cloneDefaultPortfolio();
+          savePortfolio();
+          renderPortfolio();
+          showToast("<b>Portfolio reset.</b> Back to ₹10,00,000 virtual.");
+        }
+        return;
+      }
+
+      const screenerButton = event.target.closest("[data-open-screener]");
+      if (screenerButton) { openScreener(screenerButton.dataset.openScreener); return; }
+
+      const filterButton = event.target.closest("[data-news-filter]");
+      if (filterButton) {
+        state.newsFilter = filterButton.dataset.newsFilter;
+        state.newsIndex = 0;
+        renderNewsFilters();
+        renderNews();
+        return;
+      }
+
+      const newsButton = event.target.closest("[data-news-id]");
+      if (newsButton) { openNews(newsButton.dataset.newsId); return; }
+
+      const liveButton = event.target.closest("[data-open-live]");
+      if (liveButton) { openLiveModal(); return; }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeModal();
+        closeTrade();
+        closeMobileMenu();
+      }
+    });
+
+    $(".tabs").addEventListener("keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+      event.preventDefault();
+      const tabs = ["longterm", "intraday", "fno"];
+      const current = tabs.indexOf(state.tab);
+      const next = event.key === "ArrowRight" ? (current + 1) % tabs.length : (current - 1 + tabs.length) % tabs.length;
+      selectTab(tabs[next]);
+      $(`[data-tab="${tabs[next]}"]`).focus();
+    });
+
+    $("#picksGrid").addEventListener("pointermove", (event) => {
+      const card = event.target.closest(".pick-card");
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+      card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+    });
+
+    $$("[data-tilt]").forEach((card) => {
+      card.addEventListener("pointermove", (event) => {
+        if (reducedMotion || matchMedia("(pointer: coarse)").matches) return;
+        const rect = card.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width - 0.5;
+        const y = (event.clientY - rect.top) / rect.height - 0.5;
+        const base = card.classList.contains("nifty") ? -4 : card.classList.contains("bank") ? 3 : -2;
+        card.style.transform = `perspective(700px) rotateX(${(-y * 7).toFixed(2)}deg) rotateY(${(x * 9).toFixed(2)}deg) rotate(${base}deg) translateY(-3px)`;
+      });
+      card.addEventListener("pointerleave", () => { card.style.transform = ""; });
+    });
+
+    /* ------------------------------------------------------------------ */
+    /* Clock, scroll, reveal, cursor                                      */
+    /* ------------------------------------------------------------------ */
+    function updateClock() {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Kolkata", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false
+      }).formatToParts(now);
+      const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+      const minutes = Number(values.hour) * 60 + Number(values.minute);
+      const open = !["Sat", "Sun"].includes(values.weekday) && minutes >= 555 && minutes <= 930;
+      const clock = $("#marketClock");
+      clock.classList.toggle("closed", !open);
+      clock.querySelector("span").textContent = `IST ${values.hour}:${values.minute} · ${open ? "OPEN" : "CLOSED"}`;
+    }
+
+    let lastScroll = 0;
+    function onScroll() {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      $("#progressBar").style.width = `${max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0}%`;
+      const nav = $("#siteNav");
+      nav.classList.toggle("scrolled", window.scrollY > 18);
+      if (window.scrollY > 420 && window.scrollY > lastScroll + 8 && !nav.classList.contains("mobile-open")) {
+        nav.classList.add("hidden-nav");
+      } else if (window.scrollY < lastScroll - 8 || window.scrollY < 100) {
+        nav.classList.remove("hidden-nav");
+      }
+      lastScroll = window.scrollY;
+    }
+
+    function initReveal() {
+      if (reducedMotion) {
+        $$(".reveal").forEach((element) => element.classList.add("in"));
+        return;
+      }
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("in");
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08 });
+      $$(".reveal").forEach((element) => observer.observe(element));
+    }
+
+    function initCursor() {
+      if (!matchMedia("(pointer: fine)").matches || reducedMotion) return;
+      const dot = $("#cursor");
+      const ring = $("#cursorRing");
+      let mouseX = window.innerWidth / 2;
+      let mouseY = window.innerHeight / 2;
+      let ringX = mouseX;
+      let ringY = mouseY;
+      window.addEventListener("pointermove", (event) => {
+        mouseX = event.clientX;
+        mouseY = event.clientY;
+        dot.style.transform = `translate(${mouseX}px, ${mouseY}px) translate(-50%, -50%)`;
+        document.body.classList.add("cursor-ready");
+      }, { passive: true });
+      const loop = () => {
+        ringX += (mouseX - ringX) * 0.16;
+        ringY += (mouseY - ringY) * 0.16;
+        ring.style.transform = `translate(${ringX}px, ${ringY}px) translate(-50%, -50%)`;
+        requestAnimationFrame(loop);
+      };
+      loop();
+      document.addEventListener("mouseover", (event) => {
+        document.body.classList.toggle("cursor-hover", Boolean(event.target.closest("a, button, .pick-card, .screener-card")));
+      });
+    }
+
+    function startLoader() {
+      let progress = 0;
+      const bar = $("#loaderBar");
+      const pct = $("#loaderPct");
+      const timer = setInterval(() => {
+        progress = Math.min(100, progress + Math.random() * 18 + 5);
+        bar.style.width = `${progress}%`;
+        pct.textContent = String(Math.round(progress)).padStart(2, "0");
+        if (progress >= 100) {
+          clearInterval(timer);
+          setTimeout(() => {
+            $("#loader").classList.add("done");
+            document.body.classList.add("cursor-ready");
+            setTimeout(() => $("#loader")?.remove(), 900);
+          }, 260);
+        }
+      }, reducedMotion ? 20 : 85);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Three.js scene                                                     */
+    /* ------------------------------------------------------------------ */
+    async function initScene() {
+      const canvas = $("#scene");
+      const wrap = $("#heroVisual");
+      if (!canvas || !wrap) return;
+      let THREE;
+      try {
+        THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+      } catch (error) {
+        return;
+      }
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+      } catch (error) {
+        return;
+      }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+      camera.position.set(0, 0, 7.4);
+      const group = new THREE.Group();
+      scene.add(group);
+
+      const uniforms = { uTime: { value: 0 } };
+      const orb = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.72, 5),
+        new THREE.ShaderMaterial({
+          uniforms,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          vertexShader: `
+            uniform float uTime;
+            varying vec3 vNormal;
+            varying vec3 vView;
+            varying vec3 vPos;
+            void main() {
+              vec3 p = position;
+              float wave = sin(p.x * 3.0 + uTime * .7) * .055
+                + sin(p.y * 4.3 - uTime * .5) * .045
+                + sin(p.z * 5.7 + uTime * .4) * .035
+                + sin((p.x + p.y + p.z) * 7.0 + uTime * .8) * .015;
+              p += normal * wave;
+              vec4 mv = modelViewMatrix * vec4(p, 1.0);
+              vNormal = normalize(normalMatrix * normal);
+              vView = normalize(-mv.xyz);
+              vPos = p;
+              gl_Position = projectionMatrix * mv;
+            }
+          `,
+          fragmentShader: `
+            uniform float uTime;
+            varying vec3 vNormal;
+            varying vec3 vView;
+            varying vec3 vPos;
+            void main() {
+              float fresnel = pow(1.0 - max(dot(vNormal, vView), 0.0), 2.2);
+              vec3 lime = vec3(.84, 1.0, .25);
+              vec3 mint = vec3(.36, .95, .77);
+              vec3 coral = vec3(1.0, .37, .48);
+              float mixA = .5 + .5 * sin(vPos.y * 1.5 + uTime * .4);
+              float mixB = .5 + .5 * cos(vPos.x * 1.2 - uTime * .3);
+              vec3 color = mix(lime, mint, mixA);
+              color = mix(color, coral, mixB * .38);
+              float alpha = fresnel * .82 + .045;
+              gl_FragColor = vec4(color * (.6 + fresnel * 1.7), alpha);
+            }
+          `
+        })
+      );
+      group.add(orb);
+
+      const wire = new THREE.Mesh(
+        new THREE.SphereGeometry(2.16, 24, 24),
+        new THREE.MeshBasicMaterial({ color: 0xd7ff3f, wireframe: true, transparent: true, opacity: 0.045 })
+      );
+      group.add(wire);
+
+      const ringMaterial = new THREE.MeshBasicMaterial({
+        color: 0xd7ff3f, transparent: true, opacity: 0.5,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const ringA = new THREE.Mesh(new THREE.TorusGeometry(2.62, 0.006, 8, 240), ringMaterial);
+      ringA.rotation.set(1.08, 0.15, 0.2);
+      group.add(ringA);
+      const ringB = new THREE.Mesh(
+        new THREE.TorusGeometry(2.94, 0.004, 8, 240),
+        new THREE.MeshBasicMaterial({ color: 0xb49cff, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      ringB.rotation.set(0.62, -0.5, 1.1);
+      group.add(ringB);
+
+      const candleCount = 56;
+      const candleGeometry = new THREE.BoxGeometry(0.035, 1, 0.035);
+      const candleMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+      const candles = new THREE.InstancedMesh(candleGeometry, candleMaterial, candleCount);
+      const dummy = new THREE.Object3D();
+      const candleData = Array.from({ length: candleCount }, (_, index) => ({
+        angle: (index / candleCount) * Math.PI * 2,
+        radius: 3.1 + Math.random() * 0.28,
+        height: 0.22 + Math.random() * 1.05,
+        phase: Math.random() * Math.PI * 2
+      }));
+      const limeColor = new THREE.Color(0xd7ff3f);
+      const coralColor = new THREE.Color(0xff5f7a);
+      candleData.forEach((candle, index) => {
+        candles.setColorAt(index, index % 7 === 0 ? coralColor : limeColor);
+      });
+      candles.instanceColor.needsUpdate = true;
+      group.add(candles);
+
+      const particleCount = 720;
+      const positions = new Float32Array(particleCount * 3);
+      for (let index = 0; index < particleCount; index += 1) {
+        const radius = 2.2 + Math.random() * 4.2;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        positions[index * 3] = radius * Math.sin(phi) * Math.cos(theta);
+        positions[index * 3 + 1] = radius * Math.cos(phi);
+        positions[index * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
+      }
+      const particleGeometry = new THREE.BufferGeometry();
+      particleGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      const particles = new THREE.Points(particleGeometry, new THREE.PointsMaterial({
+        color: 0xd7ff3f, size: 0.018, transparent: true, opacity: 0.48,
+        blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
+      }));
+      group.add(particles);
+
+      let pointerX = 0;
+      let pointerY = 0;
+      let currentX = 0;
+      let currentY = 0;
+      window.addEventListener("pointermove", (event) => {
+        pointerX = event.clientX / window.innerWidth - 0.5;
+        pointerY = event.clientY / window.innerHeight - 0.5;
+      }, { passive: true });
+
+      const resize = () => {
+        const width = wrap.clientWidth;
+        const height = wrap.clientHeight;
+        if (!width || !height) return;
+        renderer.setSize(width, height, false);
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+      };
+      if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
+      else window.addEventListener("resize", resize);
+      resize();
+
+      const setCandleMatrices = (time) => {
+        candleData.forEach((candle, index) => {
+          const height = candle.height + Math.sin(time * 1.15 + candle.phase) * 0.16;
+          dummy.position.set(Math.cos(candle.angle) * candle.radius, height / 2 - 0.55, Math.sin(candle.angle) * candle.radius);
+          dummy.rotation.set(0, -candle.angle, 0);
+          dummy.scale.set(1, height, 1);
+          dummy.updateMatrix();
+          candles.setMatrixAt(index, dummy.matrix);
+        });
+        candles.instanceMatrix.needsUpdate = true;
+      };
+      setCandleMatrices(0);
+      $("#sceneFallback").style.transition = "opacity .9s ease";
+      $("#sceneFallback").style.opacity = "0";
+      document.body.classList.add("scene-ready");
+
+      if (reducedMotion) {
+        orb.material.uniforms.uTime.value = 1.2;
+        setCandleMatrices(1.2);
+        renderer.render(scene, camera);
+        return;
+      }
+
+      const clock = new THREE.Clock();
+      let active = true;
+      if (window.IntersectionObserver) {
+        new IntersectionObserver(([entry]) => { active = entry.isIntersecting; }, { threshold: 0.01 }).observe(wrap);
+      }
+      const frame = () => {
+        requestAnimationFrame(frame);
+        if (!active || document.hidden) return;
+        const time = clock.getElapsedTime();
+        currentX += (pointerX - currentX) * 0.045;
+        currentY += (pointerY - currentY) * 0.045;
+        group.rotation.y = time * 0.06 + currentX * 0.55;
+        group.rotation.x = currentY * 0.28;
+        orb.rotation.y = time * 0.04;
+        wire.rotation.y = -time * 0.035;
+        ringA.rotation.z = time * 0.12;
+        ringB.rotation.z = -time * 0.09;
+        particles.rotation.y = time * 0.018;
+        orb.material.uniforms.uTime.value = time;
+        setCandleMatrices(time);
+        renderer.render(scene, camera);
+      };
+      frame();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Simulated feed                                                     */
+    /* ------------------------------------------------------------------ */
+    function tick() {
+      if (document.hidden) return;
+      allPicks.forEach((pick) => {
+        const volatility = pick.sector.includes("F&O") ? 0.0045 : 0.0008;
+        const drift = (Math.random() - 0.5) * volatility;
+        const next = Math.max(0.05, (state.prices[pick.id] ?? pick.price) * (1 + drift));
+        state.prices[pick.id] = Number(next.toFixed(2));
+        state.changes[pick.id] = Number((((next - pick.price) / pick.price) * 100).toFixed(2));
+      });
+      ["nifty", "bank", "vix", "tcs"].forEach((key) => {
+        const base = key === "nifty" ? 26148.30 : key === "bank" ? 59420.15 : key === "vix" ? 13.42 : 3292.00;
+        const volatility = key === "vix" ? 0.006 : 0.00035;
+        const next = Math.max(0.1, (state.prices[key] ?? base) * (1 + (Math.random() - 0.5) * volatility));
+        state.prices[key] = Number(next.toFixed(2));
+        state.changes[key] = Number((((next - base) / base) * 100).toFixed(2));
+      });
+      updatePicks();
+      updateTicker();
+      updateIndices();
+      state.portfolio.history.push(portfolioMetrics().total);
+      if (state.portfolio.history.length > 60) state.portfolio.history.shift();
+      renderPortfolio();
+      updateTradePrice();
+      const time = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+      }).format(new Date());
+      $("#asOf").textContent = `SAMPLE FEED · ${time} IST`;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Live backend feed                                                  */
+    /* ------------------------------------------------------------------ */
+    let liveStream = null;
+    let fallbackTimer = null;
+    let liveNotified = false;
+
+    function setFeedBadge(label, live) {
+      const badge = $("#feedBadge");
+      if (!badge) return;
+      badge.textContent = label;
+      badge.style.color = live ? "var(--mint)" : "";
+      badge.style.borderColor = live ? "rgba(92,242,197,.42)" : "";
+    }
+
+    function normaliseNews(stories) {
+      const categories = ["macro", "earnings", "flows", "global", "regulation"];
+      return stories.slice(0, 12).map((story, index) => {
+        const category = categories.includes(story.category) ? story.category : "macro";
+        return {
+          id: String(story.id || `live-${index}`),
+          category,
+          categoryLabel: story.categoryLabel || category,
+          time: String(story.time || "now"),
+          source: String(story.source || "Live wire"),
+          impact: ["high", "medium", "low"].includes(story.impact) ? story.impact : "medium",
+          title: String(story.title || "Market headline"),
+          summary: String(story.summary || story.title || "Market headline"),
+          symbols: Array.isArray(story.symbols) && story.symbols.length ? story.symbols.map(String) : ["NIFTY"]
+        };
+      });
+    }
+
+    function applyLiveData(data) {
+      if (!data || !Array.isArray(data.quotes)) return;
+      state.live = Number(data.available || 0) > 0;
+      data.quotes.forEach((quote) => {
+        if (!Number.isFinite(Number(quote.price))) return;
+        state.prices[quote.id] = Number(Number(quote.price).toFixed(2));
+        state.changes[quote.id] = Number(Number(quote.change || 0).toFixed(2));
+      });
+      if (data.indices) {
+        Object.entries(data.indices).forEach(([id, value]) => {
+          if (!value || !Number.isFinite(Number(value.price))) return;
+          state.prices[id] = Number(Number(value.price).toFixed(2));
+          state.changes[id] = Number(Number(value.change || 0).toFixed(2));
+        });
+      }
+      let newsChanged = false;
+      if (Array.isArray(data.news) && data.news.length) {
+        newsItems = normaliseNews(data.news);
+        state.newsIndex = 0;
+        renderNewsFilters();
+        newsChanged = true;
+      }
+      state.portfolio.history.push(portfolioMetrics().total);
+      if (state.portfolio.history.length > 60) state.portfolio.history.shift();
+      updatePicks();
+      updateTicker();
+      updateIndices();
+      renderPortfolio();
+      updateTradePrice();
+      if (newsChanged) renderNews();
+      const stamp = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+      }).format(new Date(data.serverTime || Date.now()));
+      const label = state.live ? String(data.source || "LIVE FEED").toUpperCase() : "DEMO FEED";
+      $("#asOf").textContent = `${label} · ${stamp} IST`;
+      setFeedBadge(state.live ? "LIVE FEED" : "STALE FEED", state.live);
+    }
+
+    async function startLiveFeed() {
+      try {
+        const response = await fetch("/api/quotes", { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const snapshot = await response.json();
+        if (!Array.isArray(snapshot.quotes)) throw new Error("Bad feed payload");
+        applyLiveData(snapshot);
+        if (fallbackTimer) {
+          clearInterval(fallbackTimer);
+          fallbackTimer = null;
+        }
+        if (!liveNotified) {
+          showToast("<b>Live feed connected.</b> Prices and headlines now come from the backend.");
+          liveNotified = true;
+        }
+        if (liveStream) liveStream.close();
+        liveStream = new EventSource("/api/stream");
+        liveStream.onmessage = (event) => {
+          try { applyLiveData(JSON.parse(event.data)); } catch (error) { /* keep last good snapshot */ }
+        };
+        liveStream.onerror = () => {
+          if (liveStream) liveStream.close();
+          liveStream = null;
+          setFeedBadge("RECONNECTING", false);
+          setTimeout(startLiveFeed, 5000);
+        };
+      } catch (error) {
+        setFeedBadge("DEMO FEED", false);
+        $("#asOf").textContent = "DEMO FEED · simulated prices";
+        if (!fallbackTimer) fallbackTimer = setInterval(tick, 2400);
+      }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Init                                                               */
+    /* ------------------------------------------------------------------ */
+    function applyPageLayout() {
+      const page = document.body.dataset.page || "home";
+      const targets = [".hero", ".ticker", "#terminal", "#playbook", "#screeners", "#news", "#paper"];
+      const keep = {
+        home: null,
+        longterm: "#terminal",
+        intraday: "#terminal",
+        fno: "#terminal",
+        playbook: "#playbook",
+        screeners: "#screeners",
+        news: "#news",
+        paper: "#paper"
+      }[page];
+      targets.forEach((selector) => {
+        const element = document.querySelector(selector);
+        if (!element) return;
+        if (page === "home") element.hidden = selector !== ".hero" && selector !== ".ticker";
+        else element.hidden = selector !== keep;
+      });
+      document.body.classList.add(`page-${page}`);
+    }
+
+    function init() {
+      const page = document.body.dataset.page || "home";
+      if (["longterm", "intraday", "fno"].includes(page)) state.tab = page;
+      state.prices.nifty = 26148.30;
+      state.changes.nifty = 0.62;
+      state.prices.bank = 59420.15;
+      state.changes.bank = 0.84;
+      state.prices.vix = 13.42;
+      state.changes.vix = -2.10;
+      state.prices.tcs = 3292.00;
+      state.changes.tcs = 0.54;
+      state.portfolio = loadPortfolio();
+
+      renderTicker();
+      renderPicks();
+      renderPlaybook();
+      renderScreeners();
+      renderNewsFilters();
+      renderNews();
+      renderPortfolio();
+      updateClock();
+      updateIndices();
+      initReveal();
+      initCursor();
+      startLoader();
+      initScene();
+      applyPageLayout();
+
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+      $("#asOf").textContent = "CONNECTING TO FEED…";
+      setInterval(updateClock, 1000);
+      startLiveFeed();
+      setInterval(() => {
+        if (state.newsFilter === "all" && !document.hidden) {
+          state.newsIndex = (state.newsIndex + 1) % newsItems.length;
+          renderNews();
+        }
+      }, 16000);
+    }
+
+    init();
+
+
+
+  </script>
+</body>
+</html>
